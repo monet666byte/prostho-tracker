@@ -401,24 +401,25 @@
 
   .igh__hero {
     position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 20px;
-    border-radius: 24px; padding: 20px 22px; color: #fff;
+    /* สว่างกว่าแผงมือถือหนึ่งขั้น + สูงขึ้น — จอกว้างแผงเตี้ยเข้มดูหนักเกินไป */
+    border-radius: 26px; padding: 32px 30px; min-height: 156px; color: #fff;
     background:
-      radial-gradient(120% 140% at 0% 0%, #4a5fd6 0%, transparent 60%),
-      radial-gradient(120% 140% at 100% 100%, #2f6be8 0%, transparent 60%),
-      linear-gradient(150deg, #2c3f8f, #283d93);
-    box-shadow: 0 14px 30px -14px rgba(40, 70, 170, 0.55);
+      radial-gradient(120% 140% at 0% 0%, #6f86f0 0%, transparent 60%),
+      radial-gradient(120% 140% at 100% 100%, #5b93f5 0%, transparent 60%),
+      linear-gradient(150deg, #4b64d8, #4466d6);
+    box-shadow: 0 16px 32px -16px rgba(50, 90, 200, 0.5);
   }
   .igh__herotx { flex: 1; min-width: 0; }
   .igh__big { display: flex; align-items: baseline; gap: 10px; }
-  .igh__big b { font: 600 46px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-  .igh__big span { font: 500 20px var(--font-head); }
-  .igh__date { display: block; margin-top: 6px; font: 400 14px var(--font-body); opacity: 0.88; }
+  .igh__big b { font: 600 54px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+  .igh__big span { font: 500 22px var(--font-head); }
+  .igh__date { display: block; margin-top: 10px; font: 400 14px var(--font-body); opacity: 0.88; }
   .igh__start {
     flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 26px;
     border: 0; border-radius: 25px; cursor: pointer; color: #fff; font: 500 17px var(--font-head);
-    background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
   }
-  @media (hover: hover) { .igh__start:hover { background: rgba(255, 255, 255, 0.24); } }
+  @media (hover: hover) { .igh__start:hover { background: rgba(255, 255, 255, 0.28); } }
 
   .igh__card { border-radius: 22px; background: var(--ig-card); box-shadow: var(--ig-shadow); overflow: hidden; }
   .igh__none { padding: 22px; }
