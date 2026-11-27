@@ -401,13 +401,13 @@
 
   .igh__hero {
     position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 20px;
-    /* ความเข้มกลางๆ ระหว่างแผงมือถือกับน้ำเงินสด + สูงกว่ามือถือ — จอกว้างแผงเตี้ยเข้มดูหนักเกินไป */
+    /* น้ำเงิน → ม่วง ไล่ทางเดียวกับโลโก้ · ความเข้มกลางๆ + สูงกว่ามือถือ */
     border-radius: 26px; padding: 32px 30px; min-height: 156px; color: #fff;
     background:
-      radial-gradient(120% 140% at 0% 0%, #5c72e2 0%, transparent 60%),
-      radial-gradient(120% 140% at 100% 100%, #4580ee 0%, transparent 60%),
-      linear-gradient(150deg, #3a51b6, #3550b4);
-    box-shadow: 0 16px 32px -16px rgba(45, 80, 185, 0.55);
+      radial-gradient(110% 140% at 0% 0%, #4f6ad8 0%, transparent 58%),
+      radial-gradient(110% 140% at 100% 100%, #8656c4 0%, transparent 60%),
+      linear-gradient(125deg, #2f4ca8 0%, #4a43aa 55%, #6c3d9f 100%);
+    box-shadow: 0 16px 32px -16px rgba(70, 60, 160, 0.55);
   }
   .igh__herotx { flex: 1; min-width: 0; }
   .igh__big { display: flex; align-items: baseline; gap: 10px; }
@@ -474,4 +474,79 @@
   .igh__bar i { display: block; height: 100%; border-radius: 2px; background: var(--ig-blue); }
   .igh__quiet { margin-top: 24px; padding: 14px 14px 6px; border-radius: 18px; background: rgba(240, 242, 246, 0.9); }
   .igh__quiet .igh__sh b { color: var(--ig-ink3); }
+}
+
+/* ── สรุปกลุ่มจอกว้าง ── */
+@media (min-width: 781px) {
+  .deskwrap--t .main.igg { display: flex; justify-content: center; padding: 30px 36px 60px; }
+  .igg__col { width: 100%; max-width: 980px; min-width: 0; }
+  .igg__title { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .igg__title > div:first-child { flex: 1; min-width: 240px; }
+  .igg__kick { font: 400 14px var(--font-body); color: var(--ig-ink3); }
+  .igg__title h1 { margin: 2px 0 0; font: 700 32px/1.15 var(--font-head); letter-spacing: -0.01em; color: var(--ig-ink); }
+  .igg__right { display: flex; align-items: center; gap: 8px; }
+  .igg__seg { display: inline-flex; padding: 4px; border-radius: 22px; background: #e9edf4; }
+  .igg__seg button {
+    display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 17px;
+    background: none; cursor: pointer; font: 500 14px var(--font-head); color: var(--ig-ink2);
+  }
+  .igg__seg button[aria-pressed="true"] { background: #fff; color: var(--ig-ink); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.12); }
+  .igg__btn {
+    display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 18px; border: 0; border-radius: 21px;
+    background: #eef2fb; cursor: pointer; font: 500 14.5px var(--font-head); color: var(--ig-blue);
+  }
+  .igg__stats { display: flex; flex-wrap: wrap; gap: 20px 44px; margin: 0 0 22px; }
+  .igg__stats > * { padding: 0; border: 0; background: none; text-align: left; font: inherit; }
+  .igg__stats button { cursor: pointer; }
+  .igg__stats button:disabled { cursor: default; }
+  .igg__stats b { display: block; font: 600 30px/1.1 var(--font-head); color: var(--ig-ink); font-variant-numeric: tabular-nums; }
+  .igg__stats small { font: 400 15px var(--font-body); color: var(--ig-ink3); }
+  .igg__stats span { display: block; font: 400 14px var(--font-body); color: var(--ig-ink3); }
+  @media (hover: hover) { .igg__stats button:not(:disabled):hover span { color: var(--ig-blue); } }
+
+  .igg__card { border-radius: 22px; background: var(--ig-card); box-shadow: var(--ig-shadow); }
+  .igg__pad { padding: 18px 22px 20px; }
+  .igg__tr {
+    display: grid; grid-template-columns: 10px minmax(140px, 1.1fr) minmax(180px, 2fr) 150px 56px 16px; align-items: center; gap: 14px;
+    width: 100%; padding: 14px 22px; border: 0; border-top: 1px solid var(--ig-line); background: none; text-align: left; cursor: pointer;
+    font: inherit; color: inherit;
+  }
+  .igg__tr:first-child { border-top: 0; }
+  button.igg__tr:last-child { border-radius: 0 0 22px 22px; }
+  @media (hover: hover) { button.igg__tr:hover { background: rgba(42, 79, 184, 0.04); } button.igg__tr:hover .igg__nm b { color: var(--ig-blue); } }
+  .igg__th { cursor: default; padding-top: 14px; padding-bottom: 10px; font: 500 12.5px var(--font-body); color: var(--ig-ink3); }
+  .igg__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+  .igg__dot[data-risk="warn"] { background: var(--danger-chart); }
+  .igg__nm { min-width: 0; }
+  .igg__nm b { font: 600 15.5px var(--font-head); color: var(--ig-ink); }
+  .igg__nm span { margin-left: 6px; font: 400 13px var(--font-mono); color: var(--ig-ink3); }
+  .igg__wk { min-width: 0; font: 400 14px var(--font-body); color: var(--ig-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .igg__wk em { font-style: normal; font-weight: 600; }
+  .igg__wk small { color: var(--ig-ink3); }
+  .igg__pr { display: flex; align-items: center; gap: 8px; font: 500 13px var(--font-body); color: var(--ig-ink2); font-variant-numeric: tabular-nums; }
+  .igg__bar { flex: 1; height: 5px; border-radius: 3px; background: #eef0f4; overflow: hidden; }
+  .igg__bar i { display: block; height: 100%; border-radius: 3px; background: var(--ig-blue); }
+  .igg__num { text-align: right; font: 600 15px var(--font-head); color: var(--ig-ink); font-variant-numeric: tabular-nums; }
+  .igg__th .igg__num { font: inherit; color: inherit; }
+  .igg__chev { color: #98a2b3; }
+  .igg__faint { font: 400 13.5px var(--font-body); color: var(--ig-ink3); }
+  .igg__empty { margin: 0; padding: 22px; font: 400 14px var(--font-body); color: var(--ig-ink3); }
+
+  .igg__two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; margin-top: 16px; }
+  .igg__heat { margin-top: 16px; }
+  .igg__ch { margin: 0 0 4px; font: 600 16px var(--font-head); color: var(--ig-ink); }
+  .igg__chs { margin: 0 0 10px; font: 400 13px var(--font-body); color: var(--ig-ink3); }
+  .igg__drow {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-top: 1px solid var(--ig-line);
+    background: none; cursor: pointer; text-align: left;
+  }
+  .igg__drow:first-of-type { border-top: 0; }
+  .igg__drow > span { flex: 1; min-width: 0; }
+  .igg__drow b { display: block; font: 600 14.5px var(--font-head); color: var(--ig-ink); }
+  .igg__drow span span { display: block; font: 400 13px var(--font-body); color: var(--ig-ink3); }
+}
+/* iPad แนวตั้ง: ตัดคอลัมน์ความคืบหน้าให้ตารางไม่ล้น */
+@media (min-width: 781px) and (max-width: 1000px) {
+  .igg__tr { grid-template-columns: 10px minmax(120px, 1fr) minmax(140px, 1.6fr) 56px 16px; }
+  .igg__tr > .igg__pr, .igg__th > span:nth-child(4) { display: none; }
 }

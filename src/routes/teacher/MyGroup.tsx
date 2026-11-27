@@ -18,6 +18,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../data/db';
 import type { Teacher } from '../../domain/types';
 import { groupShort, splitPersonName } from '../../domain/group';
+import { summarizeAll, summarizeGroups } from '../../domain/aggregate';
+import { todaySummary } from '../../domain/today';
+import { WideGroup } from '../../components/teacher/WideGroup';
+import { studentYear } from '../../domain/cohort';
 
 /** หน้า "กลุ่มของฉัน" — งานประจำวันของอาจารย์ที่ปรึกษา ทุกอย่างในหน้านี้เป็นของกลุ่มเดียว */
 /* อ้างอิงเดิมทุกเรนเดอร์ — `?? []` สร้างอาร์เรย์ใหม่ทุกครั้ง ทำให้ useMemo ที่พึ่งมันไม่ memo จริง */
@@ -101,6 +105,50 @@ export default function MyGroup() {
   const groupIds = useMemo(() => new Set(groupStudents.map((st) => st.id)), [groupStudents]);
   const groupWorks = useMemo(() => works.filter((w) => groupIds.has(w.studentId)), [works, groupIds]);
   const groupCheckins = useMemo(() => checkinsAll.filter((c) => groupIds.has(c.studentId)), [checkinsAll, groupIds]);
+  /* จอกว้าง: % รายคน/ทั้งกลุ่ม (ตัวเดียวกับหน้าแรก) + รายการ "อยู่ step เดิมมาสักพัก" (ตัวเดียวกับหน้าแรก) */
+  const groupSummaries = useMemo(() => (phone ? [] : summarizeAll(groupStudents, works, settings)), [phone, groupStudents, works, settings]);
+  const wideToday = useMemo(() => (phone ? null : todaySummary({
+    students: groupStudents, works, checkins: checkinsAll, settings, risk: [], updates: updatesAll,
+  })), [phone, groupStudents, works, checkinsAll, settings, updatesAll]);
+
+  if (!phone) {
+    const pctById = new Map(groupSummaries.map((x) => [x.student.id, x.percent]));
+    const gsum = summarizeGroups(groupSummaries).find((g) => g.code === group);
+    const first = groupStudents[0];
+    const eyebrow = [groupShort(group), first ? t('ปี {n}', { n: studentYear(first) }) : '', t('{n} คน', { n: groupStudents.length }),
+      advisors ? `${t('อาจารย์ที่ปรึกษา')} ${advisors}` : ''].filter(Boolean).join(' · ');
+    const byId = new Map(groupStudents.map((st) => [st.id, st]));
+    return (
+      <TeacherShell active="mygroup">
+        <WideGroup
+          eyebrow={eyebrow}
+          rows={groupRisks}
+          percentOf={(id) => pctById.get(id) ?? 0}
+          groupPercent={gsum?.percent ?? 0}
+          pendingPeople={pendingPeople}
+          doneThisYear={groupRisks.reduce((sum, r) => sum + r.completedThisYear, 0)}
+          doneTarget={groupRisks.length * settings.req.perYear}
+          perYear={settings.req.perYear}
+          view={view}
+          onView={setView}
+          board={(
+            <CaseBoard works={groupWorks} students={groupStudents} checkins={groupCheckins} settings={settings}
+              onOpen={(st) => navigate(`/teacher/review?student=${st.id}`)} />
+          )}
+          compare={(
+            <DivergingBars axes={groupProfile} reference={cohortProfile}
+              label={`${t('กลุ่ม')} ${groupShort(group)}`} referenceLabel={t('ค่าเฉลี่ยทั้งชั้นปี')} />
+          )}
+          heatmap={<Heatmap rows={heat} />}
+          summary={wideToday}
+          studentName={(id) => personName(byId.get(id), '')}
+          onOpenStudent={(id) => navigate(`/teacher/review?student=${id}`)}
+          onEvaluate={() => navigate('/teacher/evaluate')}
+          onReport={group ? () => navigate(`/teacher/report?scope=group&group=${encodeURIComponent(group)}`) : undefined}
+        />
+      </TeacherShell>
+    );
+  }
 
   return (
     <TeacherShell active="mygroup">

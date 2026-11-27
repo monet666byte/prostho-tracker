@@ -19,6 +19,9 @@ export const DICT: Record<string, string> = {
   'เช็คอิน {d}': 'Checked in {d}',
   'ให้คะแนนต่อ': 'Continue scoring',
   'ให้แล้ว {a} จาก {b} ข้อ': 'Scored {a} of {b} items',
+  'ความคืบหน้าเฉลี่ย': 'Average progress',
+  'ไว้ดูเฉยๆ ไม่ใช่งานค้าง — ส่วนใหญ่มาจากนัดคนไข้': 'Just for awareness, not overdue work — usually down to patient appointments',
+  'ไม่มีเคสที่อยู่ step เดิมนาน': 'No cases have stayed on one step for long',
   // ── หน้าแรก นศ.: แผงงานถัดไปแบบปัดได้ + ทางลัด ──
   'ทางลัด': 'Shortcuts',
   'เพิ่มชิ้นงาน': 'Add case',
