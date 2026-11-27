@@ -1,4 +1,5 @@
-import { CaretLeft, ChalkboardTeacher, CheckCircle, SignIn, Student, Tooth, WarningCircle } from '@phosphor-icons/react';
+import { CaretLeft, ChalkboardTeacher, CheckCircle, SignIn, Student, WarningCircle } from '@phosphor-icons/react';
+import logo from '../assets/logo.svg';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { t } from '../lib/i18n';
@@ -74,8 +75,8 @@ export default function Login() {
     navigate(useApp.getState().session?.role === 'teacher' ? '/teacher' : '/app');
   }
 
-  /* ชื่อ + โลโก้อยู่ตรงนี้ที่เดียวในหน้า login — ทั้งคู่อาจเปลี่ยนตามที่ภาคกำหนด (TODO(brand))
-     (ไอคอนแอปอยู่ public/ อีก 7 ไฟล์ · ชื่อบนแท็บ/ตอนติดตั้งอยู่ index.html + vite.config.ts) */
+  /* ชื่อ + โลโก้อยู่ตรงนี้ที่เดียวในหน้า login — โลโก้ตอนนี้เป็นแบบชั่วคราว (TODO(brand))
+     ไฟล์โลโก้ทุกขนาดสร้างจาก scripts/make-icons.mjs · ชื่อบนแท็บ/ตอนติดตั้งอยู่ index.html + vite.config.ts */
   const brand = (compact: boolean) => (
     <div
       style={{
@@ -83,16 +84,14 @@ export default function Login() {
         ...(compact ? { paddingTop: 8 } : { flex: 1, justifyContent: 'center', padding: '24px 0' }),
       }}
     >
-      <div
-        style={{
-          width: compact ? 56 : 84, height: compact ? 56 : 84, borderRadius: compact ? 16 : 26,
-          background: 'var(--accent)', color: '#fff', display: 'grid', placeItems: 'center',
-          boxShadow: `0 ${compact ? 4 : 6}px 0 var(--accent-hover)`,
-        }}
-      >
-        <Tooth size={compact ? 30 : 46} weight="fill" />
-      </div>
-      <h1 className="h1" style={{ marginTop: compact ? 14 : 22, fontSize: compact ? 22 : 28 }}>Prostho Tracker</h1>
+      <img
+        src={logo}
+        alt=""
+        width={compact ? 56 : 84}
+        height={compact ? 56 : 84}
+        style={{ display: 'block', borderRadius: compact ? 13 : 19, boxShadow: '0 6px 18px rgba(29,69,147,.22)' }}
+      />
+      <h1 className="h1" style={{ marginTop: compact ? 14 : 22, fontSize: compact ? 22 : 28 }}>Prosth MU</h1>
       <p style={{ margin: '6px 0 0', font: '400 14px/1.5 var(--font-body)', color: 'var(--text-body)' }}>
         {t('บันทึกเคสทันตกรรมประดิษฐ์')}
       </p>
@@ -331,16 +330,9 @@ export default function Login() {
             <div className="sheet" onClick={(e) => e.stopPropagation()}>
               <div className="grabber" />
               <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                <span
-                  style={{
-                    width: 46, height: 46, borderRadius: 13, background: 'var(--accent)', color: '#fff',
-                    display: 'grid', placeItems: 'center', flex: 'none',
-                  }}
-                >
-                  <Tooth size={25} weight="fill" />
-                </span>
+                <img src={logo} alt="" width={46} height={46} style={{ borderRadius: 11, flex: 'none' }} />
                 <div>
-                  <div style={{ font: '600 14.5px var(--font-head)' }}>{t('เพิ่ม Prostho Tracker ลงหน้าจอโฮม')}</div>
+                  <div style={{ font: '600 14.5px var(--font-head)' }}>{t('เพิ่ม Prosth MU ลงหน้าจอโฮม')}</div>
                   <div style={{ font: '400 11.5px/1.5 var(--font-body)', color: 'var(--text-muted)', marginTop: 2 }}>
                     {t('เปิดใช้ได้เร็วกว่า ใช้ได้แม้สัญญาณคลินิกไม่ดี')}
                   </div>

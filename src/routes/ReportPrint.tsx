@@ -192,7 +192,7 @@ export default function ReportPrint() {
       <div className="rp-wrap">
         <article className="rp" aria-label={t('รายงานประจำเดือน')}>
           <header className="rp__mast">
-            <b>Prosth Mahidol · {t('รายงานประจำเดือน')}</b>
+            <b>Prosth MU · {t('รายงานประจำเดือน')}</b>
             <span>{scopeName}{cohort && ` · ${cohort}`} · {monthName}</span>
           </header>
           <h1 className="rp__hd">{headline}</h1>
@@ -320,7 +320,7 @@ export default function ReportPrint() {
           </div>
 
           <footer className="rp__foot">
-            <span>* {t('ค่า ณ วันที่สร้างรายงาน')} · {t('สร้างจาก Prosth Mahidol')} · {thaiLong(now)}</span>
+            <span>* {t('ค่า ณ วันที่สร้างรายงาน')} · {t('สร้างจาก Prosth MU')} · {thaiLong(now)}</span>
           </footer>
         </article>
       </div>

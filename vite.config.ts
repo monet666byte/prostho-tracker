@@ -37,8 +37,8 @@ export default defineConfig(({ mode }) => {
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'favicon-32.png', 'icon.svg'],
       manifest: {
-        name: 'Prostho Tracker — DTPT502',
-        short_name: 'Prostho',
+        name: 'Prosth MU — บันทึกเคสทันตกรรมประดิษฐ์',
+        short_name: 'Prosth MU',
         description: 'ติดตามความคืบหน้าเคสงานทันตกรรมประดิษฐ์ รายวิชา DTPT502',
         lang: 'th',
         theme_color: '#2B5CE6',

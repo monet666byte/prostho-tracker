@@ -190,8 +190,7 @@ export function TeacherShell({ active, children }: { active: TeacherNav; childre
       <div className="window">
         <aside className={`side${rail ? ' side--rail' : ''}`}>
           <div className="side__logo">
-            {/* logo-mark = ไอคอนแอปเวอร์ชันสำหรับขนาดเล็ก (พื้นน้ำเงิน เส้นขาวหนา)
-                ตัวเต็ม icon.svg เส้นบางบนพื้นขาว พอย่อเหลือ 30px แทบมองไม่เห็น */}
+            {/* logo-mark = โลโก้รุ่นเส้นหนาสำหรับขนาดเล็ก (สร้างจาก scripts/make-icons.mjs) */}
             <img
               src={logoMark}
               alt=""
@@ -200,7 +199,7 @@ export function TeacherShell({ active, children }: { active: TeacherNav; childre
               style={{ borderRadius: 9, flex: 'none' }}
             />
             {/* ชื่อแอปฝั่งอาจารย์ — แก้ได้ทีเดียวที่นี่ถ้าภาคขอเปลี่ยน */}
-            <b>Prosth Mahidol</b>
+            <b>Prosth MU</b>
             <button
               className="side__railbtn"
               onClick={toggleRail}
