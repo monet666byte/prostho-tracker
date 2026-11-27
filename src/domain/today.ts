@@ -105,6 +105,17 @@ export function pendingPeopleByGroup(checkins: CheckIn[], groupOf: (studentId: s
   return new Map([...seen.entries()].map(([g, set]) => [g, set.size]));
 }
 
+/**
+ * คาบที่อาจารย์ขอให้แก้ แล้ว นศ. แก้แล้ว ยังรอประเมิน — แก้ล่าสุดก่อน
+ * ตัวเดียวกับ todaySummary().fixedList · แยกออกมาให้แผงแจ้งเตือนบนจอกว้างนับได้โดยไม่ต้องสรุปทั้งหน้าแรก
+ */
+export function fixedReturnList(checkins: CheckIn[], studentIds: Set<string>): TodaySummary['fixedList'] {
+  return checkins
+    .filter((c) => c.status === 'pending' && studentIds.has(c.studentId) && returnFixed(c))
+    .map((c) => ({ checkinId: c.id, studentId: c.studentId, date: c.date, editedAt: c.editedAt ?? '' }))
+    .sort((a, b) => b.editedAt.localeCompare(a.editedAt));
+}
+
 export function todaySummary(input: TodayInput): TodaySummary {
   const { settings, now = new Date() } = input;
   const ids = new Set(input.students.map((s) => s.id));
@@ -134,10 +145,7 @@ export function todaySummary(input: TodayInput): TodaySummary {
     .sort((a, b) => b.oldestDays - a.oldestDays || a.studentId.localeCompare(b.studentId));
   const pendingPeople = pendingList.length;
 
-  const fixedList: TodaySummary['fixedList'] = pending
-    .filter((c) => returnFixed(c))
-    .map((c) => ({ checkinId: c.id, studentId: c.studentId, date: c.date, editedAt: c.editedAt ?? '' }))
-    .sort((a, b) => b.editedAt.localeCompare(a.editedAt));
+  const fixedList = fixedReturnList(pending, ids);
 
   const evaluatedList: TodaySummary['evaluatedList'] = input.checkins
     .filter((c) => c.status === 'evaluated' && ids.has(c.studentId))

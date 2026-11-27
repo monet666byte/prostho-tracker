@@ -3,6 +3,22 @@
  * คีย์ = ข้อความไทยเป๊ะๆ ตามที่เขียนในโค้ด (มีตัวแปรใช้ {ชื่อ})
  */
 export const DICT: Record<string, string> = {
+  // ── หน้าอาจารย์จอกว้างแบบ IG: แถบซ้าย · หน้าแรกฟีด · ประเมินแบบกล่องจดหมาย ──
+  'สมุดของกลุ่ม': "Group's logbook",
+  'แบบตาราง': 'Table view',
+  'กลับแบบรายชื่อ': 'Back to list view',
+  'ดูเคส': 'View cases',
+  'ดูเคสทั้งหมด': 'View all cases',
+  'ไม่มีคาบรอประเมิน': 'No sessions awaiting evaluation',
+  '{a}/{b} ข้อ': '{a}/{b} items',
+  'คาบที่ นศ. เช็คอินใหม่จะขึ้นที่นี่': 'New student check-ins will appear here',
+  'ดูรูปงาน {n} รูป': 'View {n} work photo(s)',
+  'นศ. ในกลุ่ม': 'Students in group',
+  'รอ {n} คาบ': '{n} sessions waiting',
+  'เกณฑ์สะสม {a}/{b}': 'Cumulative {a}/{b}',
+  'เช็คอิน {d}': 'Checked in {d}',
+  'ให้คะแนนต่อ': 'Continue scoring',
+  'ให้แล้ว {a} จาก {b} ข้อ': 'Scored {a} of {b} items',
   // ── หน้าแรก นศ.: แผงงานถัดไปแบบปัดได้ + ทางลัด ──
   'ทางลัด': 'Shortcuts',
   'เพิ่มชิ้นงาน': 'Add case',

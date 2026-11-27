@@ -1,5 +1,5 @@
 import { ArrowBendUpLeft, ArrowClockwise, CaretDown, CaretLeft, CaretRight, CheckCircle, ListBullets, PencilSimple, Signature, Table, UserFocus, WarningCircle, X } from '@phosphor-icons/react';
-import { Fragment, type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { TeacherShell } from '../../components/teacher/TeacherShell';
 import { ScopeHead } from '../../components/teacher/ScopeHead';
@@ -16,7 +16,7 @@ import {
   CRITERIA, MAX_TOTAL, RETURN_REASONS, SCORE_SLOTS, isValidScore, missingCriteria, returnFixed, returnOpen, returnReasonText,
   periodLabels, periodSummary, queuePosition, rubricText, scoreLevels, supersededBy, supersededTitle, totalScore,
 } from '../../domain/checkin';
-import { isAlumni } from '../../domain/cohort';
+import { isAlumni, studentYear } from '../../domain/cohort';
 import {
   useAllCheckIns, useAllPatients, useAllProgressUpdates, useAllStudents, useAllWorkpieces, useIdentityLevel, usePatientNamesOn, useStepsOnDates, useTeacher,
 } from '../../hooks/data';
@@ -418,13 +418,17 @@ export default function Evaluate() {
      ครั้งนี้ครั้งเดียว ไม่จำลงเครื่อง (โหมดที่อาจารย์เลือกเองยังเป็นค่าเดิม) · ใช้แล้วลบออกจากที่อยู่
      คนนั้นไม่มีคาบรอแล้ว (มีคนประเมินไปก่อน) = เปิดรายการปกติ */
   const [params, setParams] = useSearchParams();
+  /* จอกว้าง (iPad/คอม): แบบกล่องจดหมาย — รายชื่อซ้าย ประเมินขวา (หน้าตาเดียวกับมือถือ)
+     หน้าตารางเดิมยังเปิดได้ที่ ?view=table */
+  const inbox = !phone && params.get('view') !== 'table';
+  const [inboxTab, setInboxTab] = useState<'pending' | 'done'>('pending');
   const wantStudent = params.get('student');
   useEffect(() => {
     if (!wantStudent || pendingAll.length === 0) return;
     const first = pending.find((c) => c.studentId === wantStudent);
     if (!first && pendingAll.some((c) => c.studentId === wantStudent)) return; // ยังไม่เข้า snapshot — รอรอบหน้า
     if (first) { setModeState('focus'); setFocusId(first.id); setActiveCrit(0); }
-    setParams({}, { replace: true });
+    setParams(inbox ? {} : { view: 'table' }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantStudent, pendingKey, snapshot]);
 
@@ -436,11 +440,12 @@ export default function Evaluate() {
     const row = evaluatedAll.find((c) => c.id === wantRevise);
     if (!row) return;
     openRevise(row);
-    setParams({}, { replace: true });
+    if (inbox) setInboxTab('done');
+    setParams(inbox ? {} : { view: 'table' }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantRevise, evaluatedAll.length]);
 
-  const current = mode === 'focus' || phone ? (pending.find((c) => c.id === focusId) ?? pending[0]) : undefined;
+  const current = mode === 'focus' || phone || inbox ? (pending.find((c) => c.id === focusId) ?? pending[0]) : undefined;
   const currentIndex = current ? pending.findIndex((c) => c.id === current.id) : -1;
   /* "คนที่ i จาก n" นับเป็นคน ให้ตรงกับหน้าแรก · คนเดียวหลายคาบบอกเพิ่มว่าคาบที่เท่าไหร่ของคนนั้น */
   const qpos = current ? queuePosition(pending, current.id) : null;
@@ -722,6 +727,80 @@ export default function Evaluate() {
     );
   }
 
+  /** จอกว้าง: ห่อหน้าประเมินแบบมือถือด้วยรายชื่อซ้าย (กล่องจดหมาย) · มือถือคืนตัวเดิม */
+  function wrapInbox(pane: ReactNode) {
+    return (
+      <TeacherShell active="evaluate">
+        {inbox ? <div className="tevx">{renderInboxList()}{pane}</div> : pane}
+      </TeacherShell>
+    );
+  }
+
+  /** รายชื่อซ้ายของกล่องจดหมาย — แท็บรอประเมิน (คิวเดียวกับมือถือ) / ประเมินแล้ว (แตะ = แก้คะแนน) */
+  function renderInboxList() {
+    const cur = reviseRow ? null : current;
+    const people = new Set(pending.map((p) => p.studentId)).size;
+    const groupYear = studentById.get(pending[0]?.studentId ?? evaluatedAll[0]?.studentId ?? '');
+    return (
+      <section className="tevx__list" aria-label={t('รายชื่อ')}>
+        <div className="tevx__lh">
+          <button className="tevx__table" onClick={() => setParams({ view: 'table' })}>{t('แบบตาราง')}</button>
+          <h1>{t('ประเมินรายคาบ')}</h1>
+          <span>{groupShort(group)}{groupYear ? ` · ${t('ปี {n}', { n: studentYear(groupYear) })}` : ''}</span>
+        </div>
+        <div className="tevx__tabs" role="tablist">
+          <button role="tab" aria-selected={inboxTab === 'pending'} onClick={() => { setInboxTab('pending'); if (reviseRow) closeRevise(); }}>
+            {t('รอประเมิน')}{people > 0 ? ` ${people}` : ''}
+          </button>
+          <button role="tab" aria-selected={inboxTab === 'done'} onClick={() => setInboxTab('done')}>{t('ประเมินแล้ว')}</button>
+        </div>
+        <div className="tevx__rows">
+          {inboxTab === 'pending' && incoming.length > 0 && (
+            <button className="tevx__incoming" onClick={showIncoming}>
+              <ArrowClockwise size={15} weight="bold" />
+              {t('มีเช็คอินใหม่ {n} รายการ — แตะเพื่อแสดง', { n: incoming.length })}
+            </button>
+          )}
+          {inboxTab === 'pending' && pending.length === 0 && <p className="tevx__empty">{t('ไม่มีคาบรอประเมิน')}</p>}
+          {inboxTab === 'pending' && pending.map((p) => {
+            const st = studentById.get(p.studentId);
+            const on = cur?.id === p.id;
+            const got = CRITERIA.length - missingCriteria(draftFor(p.id)).length;
+            return (
+              <button key={p.id} className="tevx__row" aria-current={on ? 'true' : undefined}
+                onClick={() => { if (reviseRow) closeRevise(); setFocusId(p.id); setSheetKey(null); document.querySelector('.tevx .tev')?.scrollTo(0, 0); }}>
+                <span className="tevx__nd" aria-hidden />
+                <span className="tevx__who">
+                  <b>{personName(st, '')}</b>
+                  <small>
+                    {p.date < toISODate(new Date()) ? <em>{thaiShort(p.date)}</em> : thaiShort(p.date)}
+                    {' · '}{periodText(p)}
+                  </small>
+                </span>
+                {got > 0 && <span className="tevx__got">{t('{a}/{b} ข้อ', { a: got, b: CRITERIA.length })}</span>}
+              </button>
+            );
+          })}
+          {inboxTab === 'done' && evaluatedAll.length === 0 && <p className="tevx__empty">{t('ยังไม่มีคาบที่ประเมินแล้ว')}</p>}
+          {inboxTab === 'done' && evaluatedAll.slice(0, 40).map((c) => {
+            const st = studentById.get(c.studentId);
+            return (
+              <button key={c.id} className="tevx__row tevx__row--done" aria-current={reviseRow?.id === c.id ? 'true' : undefined}
+                onClick={() => openRevise(c)}>
+                <span className="tevx__nd" aria-hidden />
+                <span className="tevx__who">
+                  <b>{personName(st, '')}</b>
+                  <small>{thaiShort(c.date)} · {periodText(c)}</small>
+                </span>
+                <span className="tevx__score">{totalScore(c.scores ?? {}) ?? 0}<small>/{MAX_TOTAL}</small></span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
+
   /** แก้คะแนนคาบที่ลงนามแล้วบนมือถือ — หน้าตาเดียวกับหน้าประเมิน เปิดมาพร้อมค่าที่ลงไว้
    *  ข้อที่เปลี่ยนบอก "เดิม a → b" แทนลิงก์เกณฑ์ · บันทึกครั้งเดียว (หน้านี้คือหน้ายืนยันแล้ว เหมือนกล่องบนจอใหญ่) */
   function renderPhoneRevise(c: CheckIn) {
@@ -732,7 +811,7 @@ export default function Evaluate() {
     const sheetCrit = sheetKey ? CRITERIA.find((cr) => cr.key === sheetKey) : undefined;
     const setScore = (key: string, n: number) => { if (!locked) setReviseDraft((prev) => ({ ...prev, [key]: n })); };
     return (
-      <TeacherShell active="evaluate">
+      wrapInbox(
         <main className="main tev">
           <header className="tev__top">
             <button className="tph__round" onClick={leaveRevise} aria-label={t('กลับหน้าแรก')}>
@@ -809,8 +888,8 @@ export default function Evaluate() {
 
           {sheetCrit && renderCritSheet(sheetCrit, reviseDraft[sheetCrit.key], locked, (n) => { setScore(sheetCrit.key, n); setSheetKey(null); })}
           {dialogs}
-        </main>
-      </TeacherShell>
+        </main>,
+      )
     );
   }
 
@@ -839,8 +918,19 @@ export default function Evaluate() {
     };
 
     return (
-      <TeacherShell active="evaluate">
+      wrapInbox(
         <main className="main tev">
+          {inbox ? (
+            <header className="tevx__top">
+              <span>{c ? `${groupShort(group)} · ${personLabel}` : groupShort(group)}</span>
+              {c && (
+                <button className="tevx__btn" onClick={() => { if (student) navigate(`/teacher/review?student=${student.id}`); }}>
+                  {t('ดูเคสทั้งหมด')}
+                </button>
+              )}
+              {c && pending.length > 1 && <button className="tevx__btn tevx__btn--ghost" onClick={skip}>{t('ข้าม')}</button>}
+            </header>
+          ) : (
           <header className="tev__top">
             <button className="tph__round" onClick={() => navigate('/teacher')} aria-label={t('กลับหน้าแรก')}>
               <CaretLeft size={19} weight="bold" />
@@ -863,8 +953,9 @@ export default function Evaluate() {
               <button className="tev__skip" onClick={skip}>{t('ข้าม')}</button>
             )}
           </header>
+          )}
 
-          {incoming.length > 0 && (
+          {!inbox && incoming.length > 0 && (
             <button className="tev__incoming" onClick={showIncoming}>
               <ArrowClockwise size={15} weight="bold" />
               {t('มีเช็คอินใหม่ {n} รายการ — แตะเพื่อแสดง', { n: incoming.length })}
@@ -875,7 +966,7 @@ export default function Evaluate() {
             <div className="tev__done">
               <CheckCircle size={40} weight="fill" />
               <b>{t('ประเมินครบทุกคนแล้ว')}</b>
-              <button className="tph__start" onClick={() => navigate('/teacher')}>{t('กลับหน้าแรก')}</button>
+              {!inbox && <button className="tph__start" onClick={() => navigate('/teacher')}>{t('กลับหน้าแรก')}</button>}
             </div>
           ) : (
             <>
@@ -975,7 +1066,7 @@ export default function Evaluate() {
 
           {c && sheetCrit && renderCritSheet(sheetCrit, draft[sheetCrit.key], locked, (n) => pick(sheetCrit.key, n))}
           {/* เลือกคนเองได้ ไม่ต้องกดข้ามทีละคน · ลำดับเดียวกับคิว · วันที่สีส้ม = คาบค้างจากวันก่อน */}
-          {c && pickOpen && (
+          {c && pickOpen && !inbox && (
             <div className="tsheet tev__sheet" role="dialog" aria-modal="true" aria-label={t('รอประเมิน')}>
               <button className="tsheet__scrim" aria-label={t('ปิด')} onClick={() => setPickOpen(false)} />
               <div className="tsheet__body tev__pickbody">
@@ -1010,8 +1101,8 @@ export default function Evaluate() {
             </div>
           )}
           {dialogs}
-        </main>
-      </TeacherShell>
+        </main>,
+      )
     );
   }
 
@@ -1105,7 +1196,7 @@ export default function Evaluate() {
       )}
 
       {/* กล่องแก้คะแนนที่ลงไปแล้ว — โชว์ค่าเดิมคู่ค่าใหม่ทุกหัวข้อ ไม่ให้แก้แบบไม่รู้ตัว */}
-      {reviseRow && !phone && (
+      {reviseRow && !phone && !inbox && (
         <ConfirmBox onBackdrop={closeRevise} wide>
           <div className="confirmbox__q">{t('แก้คะแนนของ')}</div>
           <div className="confirmbox__who">{personName(reviseStudent, '')}</div>
@@ -1165,12 +1256,13 @@ export default function Evaluate() {
     </>
   );
 
-  if (phone) return renderPhone();
+  if (phone || inbox) return renderPhone();
 
   return (
     <TeacherShell active="evaluate">
       <main className="main">
-        <ScopeHead scope="group" icon={Table} title={t('ประเมินรายคาบ')} />
+        <ScopeHead scope="group" icon={Table} title={t('ประเมินรายคาบ')}
+          right={<button className="btn btn--sec btn--sm" style={{ marginLeft: 'auto' }} onClick={() => setParams({})}>{t('กลับแบบรายชื่อ')}</button>} />
 
         <div className="panel" style={{ marginBottom: 16 }}>
           <div className="evalhead">

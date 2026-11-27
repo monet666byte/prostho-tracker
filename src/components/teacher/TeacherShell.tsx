@@ -22,7 +22,9 @@ import { groupShort, sortGroupCodes } from '../../domain/group';
    พอ import แบบนี้ assetsInlineLimit ของโหมด share จะฝังเป็น data URI ให้เอง ไม่ว่าไฟล์จะใหญ่แค่ไหน */
 import logoMark from '../../assets/logo-mark.svg';
 import { CLINIC_LAST_YEAR, CLINIC_START_YEAR, studentCohortLabel, studentYear } from '../../domain/cohort';
-import { pendingPeopleByGroup } from '../../domain/today';
+import { fixedReturnList, pendingPeopleByGroup } from '../../domain/today';
+import { usePhone } from '../../hooks/usePhone';
+import { BookTabs, BOOK_NAV, TeacherRail } from './TeacherRail';
 
 /** คีย์เมนู — ต้องตรงกันทุกหน้าเพื่อไม่ให้เมนูซ้ายเปลี่ยนไปมา */
 export type TeacherNav = 'overview' | 'mygroup' | 'cohort' | 'evaluate' | 'sa' | 'sect2' | 'sect3' | 'exams' | 'settings' | 'roster' | 'alumni';
@@ -182,9 +184,16 @@ export function TeacherShell({ active, children }: { active: TeacherNav; childre
   /* ตัวเรียงอยู่ใน domain/group.ts (sortGroupCodes) เพราะเป็นกฎ ไม่ใช่การจัดหน้า —
      และเทสต์ได้ตรง ๆ · เหตุผลว่าเรียงแบบนี้ทำไม อยู่ที่นั่น */
   const groupCodes = sortGroupCodes([...new Set(students.map((s) => s.group))], students);
+  const groupOption = (code: string) =>
+    `${groupShort(code)} · ${labelOfGroup(code)}${code !== teacherGroup && pendingByGroup.get(code) ? ` · ${t('รอประเมิน {n}', { n: pendingByGroup.get(code)! })}` : ''}`;
+  /* จอกว้าง (≥ 781px): แถบซ้ายแบบ IG แทนแถบเดิม (แถบเดิมยังอยู่ในหน้า แต่ CSS ซ่อน) */
+  const phone = usePhone();
+  const fixed = phone ? [] : fixedReturnList(checkins, new Set(students.filter((s) => s.group === teacherGroup).map((s) => s.id)));
+  const nameOf = (id: string) => personName(students.find((s) => s.id === id), id);
+  const inBook = !phone && BOOK_NAV.some((b) => b.key === active);
 
   return (
-    <div className="deskwrap">
+    <div className="deskwrap deskwrap--t">
       <SandboxStrip />
       <DemoBar />
       <div className="window">
@@ -308,7 +317,24 @@ export function TeacherShell({ active, children }: { active: TeacherNav; childre
           </div>
         </aside>
 
-        {children}
+        {!phone && <TeacherRail
+          active={active}
+          pendingEval={pendingEval}
+          canSeeRoster={canSeeRoster}
+          teacherName={personName(teacher, t('อาจารย์'))}
+          teacherGroup={teacherGroup}
+          groupCodes={groupCodes}
+          groupOption={groupOption}
+          onPickGroup={setTeacherGroup}
+          searchOpen={paletteOpen}
+          onSearch={() => setPaletteOpen((o) => !o)}
+          onCloseSearch={() => setPaletteOpen(false)}
+          onAdvisor={cloudEnabled && session?.teacherId ? () => setAdvisorDialog('manage') : undefined}
+          onSignOut={doSignOut}
+          fixed={fixed}
+          studentName={nameOf}
+        />}
+        {inBook ? <div className="igcol"><BookTabs active={active} />{children}</div> : children}
       </div>
       {offGroup && (
         <div className="offgroup" role="status">
@@ -395,6 +421,7 @@ export function TeacherShell({ active, children }: { active: TeacherNav; childre
         <AdvisorGroupsDialog mode={advisorDialog} onClose={() => setAdvisorDialog(null)} />
       )}
       <CommandPalette
+        drawer={!phone}
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         pages={[

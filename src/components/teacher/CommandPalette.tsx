@@ -39,7 +39,8 @@ function yearLabel(s: Student): string {
  * เลือกนักศึกษา = เปลี่ยนกลุ่มที่ดูเป็นกลุ่มของคนนั้นแล้วเปิดตรวจงานรายคน (แบบเดียวกับกดชื่อในตาราง)
  * เลือกผู้ป่วย = แบบเดียวกัน แล้วกางเคสของผู้ป่วยรายนั้นไว้
  */
-export function CommandPalette({ open, onClose, pages }: { open: boolean; onClose: () => void; pages: PalettePage[] }) {
+/* drawer = จอกว้าง: แผงเลื่อนออกจากแถบซ้ายแบบ IG แทนกล่องกลางจอ · ตัวค้นหาตัวเดียวกัน */
+export function CommandPalette({ open, onClose, pages, drawer = false }: { open: boolean; onClose: () => void; pages: PalettePage[]; drawer?: boolean }) {
   const navigate = useNavigate();
   const setTeacherGroup = useApp((st) => st.setTeacherGroup);
   const teacherGroup = useApp((st) => st.teacherGroup);
@@ -140,8 +141,9 @@ export function CommandPalette({ open, onClose, pages }: { open: boolean; onClos
   const heading = (kind: Row['kind']) => (kind === 'student' ? t('นักศึกษา') : kind === 'case' ? t('ผู้ป่วย') : kind === 'group' ? t('กลุ่ม') : t('หน้า'));
 
   return (
-    <div className="cmdk" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={`cmdk${drawer ? ' cmdk--drawer' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="cmdk__box" role="dialog" aria-modal="true" aria-label={t('ค้นหา')} onKeyDown={onKey}>
+        {drawer && <h2 className="cmdk__title">{t('ค้นหา')}</h2>}
         <div className="cmdk__in">
           <MagnifyingGlass size={18} aria-hidden />
           <input

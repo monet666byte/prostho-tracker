@@ -25,8 +25,11 @@ import {
 } from '../../domain/rules';
 import type { Workpiece } from '../../domain/types';
 import {
-  useAllCheckIns, useAllProgressUpdates, useAllStudents, useAllWorkpieces, useGroups, usePendingPushCount, useSyncProblems, useSyncStatus, useTeacher,
+  useAllCheckIns, useAllPatients, useAllProgressUpdates, useAllStudents, useAllWorkpieces, useGroups, useIdentityLevel, usePatientNamesOn,
+  usePendingPushCount, useSyncProblems, useSyncStatus, useTeacher,
 } from '../../hooks/data';
+import { patientLabel } from '../../lib/privacy';
+import { WideHome } from '../../components/teacher/WideHome';
 import { defaultYearView, useYearView, type YearView } from '../../hooks/useYearView';
 import { YearSeg } from '../../components/teacher/YearSeg';
 import { personName, t, tText } from '../../lib/i18n';
@@ -57,6 +60,10 @@ export default function Dashboard() {
   const allWorks = useAllWorkpieces();
   const everyCheckIn = useAllCheckIns();
   const everyUpdate = useAllProgressUpdates();
+  /* หน้าแรกจอกว้าง: บรรทัดผู้ป่วยบนการ์ดใช้ระดับปิดบังเดียวกับหน้าประเมิน */
+  const everyPatient = useAllPatients();
+  const evalIdLevel = useIdentityLevel('session-eval');
+  const namesOn = usePatientNamesOn();
   // ตัวกรองชั้นปี — กรองที่ต้นทางสามลิสต์นี้ ทุกกราฟ/ตารางข้างล่างได้ผลตามอัตโนมัติ
   const myGroup = useApp((st) => st.myGroup);
   // ป้าย "กลุ่มคุณ" บนช่องกลุ่ม — กลุ่มที่ผูกกับบัญชี ถ้ายังไม่รู้ (เดโม/บัญชียังไม่ผูก) ใช้กลุ่มที่เลือกไว้ในแถบซ้าย "กลุ่มที่ดูแล"
@@ -239,14 +246,15 @@ export default function Dashboard() {
   }), [zoneGroup, homeCodes, activeStudents, students, allWorks, everyCheckIn, settings, riskInput, groups, everyUpdate]);
   /* มือถือ (B3): นับเฉพาะกลุ่มที่เลือกอยู่ — ชุดเดียวกับหน้าประเมิน (ประเมินทีละกลุ่ม)
      กลุ่มอื่นที่ดูแลขึ้นเป็นชิปเลขแดงแทน · เดิมนับรวมทุกกลุ่มที่ดูแล หน้าแรกจึงบอก 5 คน แต่หน้าประเมินมีแค่ 3 */
-  const phoneToday = useMemo(() => (phone && zoneGroup ? todaySummary({
+  /* จอกว้างใช้ชุดเดียวกัน (หน้าแรกแบบฟีด) — นับเฉพาะกลุ่มที่ดูอยู่เหมือนมือถือ */
+  const phoneToday = useMemo(() => (zoneGroup ? todaySummary({
     students: activeStudents.filter((s) => s.group === zoneGroup.code),
     works: allWorks,
     checkins: everyCheckIn,
     settings,
     risk: riskInput,
     updates: everyUpdate,
-  }) : null), [phone, zoneGroup, activeStudents, allWorks, everyCheckIn, settings, riskInput, everyUpdate]);
+  }) : null), [zoneGroup, activeStudents, allWorks, everyCheckIn, settings, riskInput, everyUpdate]);
   /* ทั้งชั้นปีตามแท็บปีในโซนขวา — ใช้แค่บรรทัดระดับชั้นปี */
   const yearToday = useMemo(() => todaySummary({
     students, works: allWorks, checkins: everyCheckIn, settings, risk: riskInput, groups,
@@ -827,6 +835,55 @@ export default function Dashboard() {
           onOpenEval={(id) => { const g = groupOfStudent(id); if (g) setGroup(g); navigate(`/teacher/evaluate?student=${id}`); }}
           onOpenStudent={(id) => { const g = groupOfStudent(id); if (g) openStudent({ id, group: g }); }}
           onOpenRevise={(checkinId, id) => { const g = groupOfStudent(id); if (g) setGroup(g); navigate(`/teacher/evaluate?revise=${checkinId}`); }}
+        />
+      </TeacherShell>
+    );
+  }
+
+  /* จอกว้าง: หน้าแรกแบบฟีด (IG) — กลุ่มที่ดูอยู่กลุ่มเดียว ตัวเลขชุดเดียวกับมือถือ
+     หน้า "รุ่นที่จบแล้ว" ยังใช้หน้าเดิม */
+  if (!phone && !alumniPage && phoneToday && zoneGroup) {
+    const cur = zoneGroup.code;
+    const byId = new Map(activeStudents.map((st) => [st.id, st]));
+    const patientsById = new Map(everyPatient.map((pt) => [pt.id, pt]));
+    const groupOfStudent = (id: string) => byId.get(id)?.group;
+    const latestPending = new Map<string, (typeof everyCheckIn)[number]>();
+    everyCheckIn.forEach((c) => {
+      if (c.status !== 'pending') return;
+      const prev = latestPending.get(c.studentId);
+      if (!prev || c.date > prev.date) latestPending.set(c.studentId, c);
+    });
+    const members = zoneGroup.students;
+    const target = members.length * settings.req.perYear;
+    const doneYear = members.reduce((m, st) => m + (riskById.get(st.student.id)?.completedThisYear ?? 0), 0);
+    return (
+      <TeacherShell active="overview">
+        <WideHome
+          name={me ? personName(me) : ''}
+          teacherId={session?.teacherId}
+          group={cur}
+          groupLine={`${t('กลุ่ม {g}', { g: groupShort(cur) })} · ${t('ปี {n}', { n: zoneGroup.year })}`}
+          summary={phoneToday}
+          members={members}
+          doneThisYear={doneYear}
+          doneTarget={target}
+          percent={zoneGroup.percent}
+          checkinOf={(id) => latestPending.get(id)}
+          patientText={(c) => {
+            if (c.noPatient) return t('ไม่มีผู้ป่วย');
+            const pt = c.patientId ? patientsById.get(c.patientId) : undefined;
+            if (!pt) return null;
+            const lb = patientLabel(pt, evalIdLevel, namesOn);
+            const hn = lb.hn && /\d/.test(lb.hn) ? ` (HN ${lb.hn})` : '';
+            return `${t('ผู้ป่วย')} ${t(lb.name)}${hn}`;
+          }}
+          studentName={(id) => personName(byId.get(id), '')}
+          studentCode={(id) => byId.get(id)?.code ?? ''}
+          onStart={() => { setGroup(cur); navigate('/teacher/evaluate'); }}
+          onOpenEval={(id) => { const g = groupOfStudent(id); if (g) setGroup(g); navigate(`/teacher/evaluate?student=${id}`); }}
+          onOpenStudent={(id) => { const g = groupOfStudent(id); if (g) openStudent({ id, group: g }); }}
+          onOpenRevise={(checkinId, id) => { const g = groupOfStudent(id); if (g) setGroup(g); navigate(`/teacher/evaluate?revise=${checkinId}`); }}
+          onOpenGroup={() => { setGroup(cur); navigate('/teacher/group'); }}
         />
       </TeacherShell>
     );
