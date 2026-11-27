@@ -406,6 +406,46 @@
     background: linear-gradient(115deg, #2a4fb2 0%, #5442ad 50%, #8a3fa6 100%);
     box-shadow: 0 16px 32px -16px rgba(90, 60, 170, 0.55);
   }
+  /* ก้อนสีสองก้อนบนพื้นไล่สี (ฟ้าคราม · ม่วงชมพู) — อยู่เฉยๆ วนช้าๆ · ตอนเลื่อนฟีด ก้อนหนึ่งไหลไปขวา อีกก้อนไหลไปซ้าย
+     ขยับด้วย transform / translate ของ ::before ::after เท่านั้น (ไม่แตะ background-position) · ทางเดียวกับแผงฝั่ง นศ. ใน liquid.css */
+  .igh__hero::before, .igh__hero::after {
+    content: ''; position: absolute; z-index: -1; pointer-events: none; will-change: transform;
+    width: 70%; height: 220%; top: -60%;
+  }
+  .igh__hero::before {
+    left: -18%;
+    background: radial-gradient(closest-side, rgba(86, 140, 255, 0.85) 0%, rgba(86, 140, 255, 0.35) 50%, transparent 100%);
+    animation: igh-orbit-a 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+  .igh__hero::after {
+    right: -16%;
+    background: radial-gradient(closest-side, rgba(196, 92, 210, 0.8) 0%, rgba(196, 92, 210, 0.3) 50%, transparent 100%);
+    animation: igh-orbit-b 11s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+  @supports (animation-timeline: scroll()) {
+    .deskwrap--t .main.igh { scroll-timeline: --igh-feed y; }
+    .igh__hero::before {
+      animation: igh-orbit-a 9s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate, igh-scroll-a linear both;
+      animation-timeline: auto, --igh-feed; animation-range: normal, 0 220px;
+    }
+    .igh__hero::after {
+      animation: igh-orbit-b 11s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate, igh-scroll-b linear both;
+      animation-timeline: auto, --igh-feed; animation-range: normal, 0 220px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) { .igh__hero::before, .igh__hero::after { animation: none; } }
+  @keyframes igh-orbit-a {
+    0% { transform: translate(-6%, 10%) scale(1); }
+    50% { transform: translate(38%, -8%) scale(1.15); }
+    100% { transform: translate(14%, 14%) scale(0.95); }
+  }
+  @keyframes igh-orbit-b {
+    0% { transform: translate(8%, -10%) scale(1.08); }
+    50% { transform: translate(-36%, 8%) scale(0.92); }
+    100% { transform: translate(-12%, -12%) scale(1.12); }
+  }
+  @keyframes igh-scroll-a { from { translate: 0 0; } to { translate: 70% 0; } }
+  @keyframes igh-scroll-b { from { translate: 0 0; } to { translate: -70% 0; } }
   .igh__herotx { flex: 1; min-width: 0; }
   .igh__big { display: flex; align-items: baseline; gap: 10px; }
   .igh__big b { font: 600 54px/1 var(--font-head); font-variant-numeric: tabular-nums; }
