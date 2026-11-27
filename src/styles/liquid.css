@@ -113,7 +113,7 @@
   -webkit-backdrop-filter: blur(14px) saturate(160%);
   backdrop-filter: blur(14px) saturate(160%);
   border-bottom: 1px solid transparent;
-  transition: padding 0.2s var(--lg-ease), background-color 0.3s var(--lg-ease), box-shadow 0.3s var(--lg-ease);
+  transition: padding 0.2s var(--lg-ease), margin-bottom 0.2s var(--lg-ease), background-color 0.3s var(--lg-ease), box-shadow 0.3s var(--lg-ease);
 }
 .phone .screen[data-scrolled='true'] .s-header:not(.pagepanel) {
   background: var(--lg-bar-solid);
@@ -340,20 +340,16 @@
    ผู้ใช้ว่าของลอยเยอะ (วง 4 + การ์ด 6 + แผง) ทุกชิ้นเด่นเท่ากันจนดูเป็น AI · ที่เหลือแบนลง แล้วแบ่งส่วนด้วยหัวข้อใหญ่ + แผ่นต่อหัวข้อ */
 /* เช็คอิน: บรรทัดสถานะใต้คำทักทาย ไม่มีกล่องไม่มีเงา (แคปซูลลอยเดิมผู้ใช้ว่าดูลอยไม่เข้ากับหน้า)
    ยังไม่เช็คอิน = จุดแดงสองจุด ที่หมุดกับมุมปุ่ม แบบจุดแจ้งเตือน */
-.phone .s-header .homecheck {
-  margin-top: 12px; padding: 11px 0 0; min-height: 0;
+/* อยู่นอกหัวที่ติดจอ (Home.tsx) — เลื่อนลงแล้วไหลลอดใต้หัวไปเอง หัวจึงไม่สูงค้าง
+   ห้ามกลับไปยุบ/กางด้วย max-height ตามการเลื่อน: หัวอยู่ในเนื้อหา ความสูงเปลี่ยน = ทั้งหน้ากระโดด (เห็นชัดตอนเลื่อนกลับถึงบนสุด) */
+/* ระยะและพื้นเท่าตอนอยู่ในหัว — ตอนอยู่บนสุดหน้าตาเหมือนเดิมทุกอย่าง */
+.phone .homecheckwrap { padding: 0 20px 13px; background: var(--lg-bar); }
+.phone .homecheckwrap .homecheck {
+  margin-top: -1px; padding: 11px 0 0; min-height: 0;
   border: 0; border-top: 1px solid rgba(30, 50, 110, 0.1); border-radius: 0;
   background: none; box-shadow: none;
 }
-.phone .s-header .homecheck__title { font-size: 14px; color: var(--text-secondary); }
-/* หัวติดจอ — เลื่อนลงแล้วยุบบรรทัดเช็คอินทิ้ง ไม่ให้หัวสูงค้างตลอด (ยุบด้วย max-height แบบแผงน้ำเงิน ไม่หายวับ) */
-.phone .s-header .homecheck {
-  max-height: 160px; overflow: hidden;
-  transition: max-height 0.25s var(--lg-ease), opacity 0.2s var(--lg-ease), margin 0.25s var(--lg-ease), padding 0.25s var(--lg-ease);
-}
-.phone .screen[data-scrolled='true'] .s-header .homecheck {
-  max-height: 0; opacity: 0; margin-top: 0; padding-top: 0; border-top-color: transparent; pointer-events: none;
-}
+.phone .homecheckwrap .homecheck__title { font-size: 14px; color: var(--text-secondary); }
 .phone .homecheck__go {
   position: relative; padding: 7px 16px; border-radius: 999px; background: var(--panel); color: #fff; font-size: 13px;
 }

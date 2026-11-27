@@ -165,11 +165,15 @@
   border-bottom: 1px solid transparent;
   /* เดิมเขียน transition สองบรรทัด บรรทัดหลังทับบรรทัดแรก → หัวยุบแบบกระตุก
      ต้องอยู่บรรทัดเดียวกันเสมอ */
-  transition: padding 0.2s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease;
+  transition: padding 0.2s cubic-bezier(0.23, 1, 0.32, 1), margin-bottom 0.2s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.2s ease;
 }
 .screen[data-scrolled='true'] .s-header { border-bottom-color: var(--border); }
 /* ยุบหัวตอนเลื่อน — กลิ่นอาย large title ของ iOS แบบเบาๆ */
 .screen[data-scrolled='true'] .s-header { padding-top: 7px; padding-bottom: 8px; }
+/* หัวอยู่ในเนื้อหา (sticky) — บางลง 10px แล้วเนื้อหาข้างล่างโดนดึงขึ้นตาม = หน้ากระตุกตอนเริ่มเลื่อน/กลับถึงบนสุด
+   คืนระยะที่หายเป็น margin ด้วยจังหวะเดียวกัน ความสูงรวมเลยคงที่ทุกเฟรม (ตัวเลข = 5 + 5 ที่ padding หดไป)
+   แผงน้ำเงิน (.pagepanel) ยุบคนละแบบ ไม่ใช้กฎนี้ */
+.screen[data-scrolled='true'] .s-header:not(.pagepanel) { margin-bottom: 10px; }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .s-header { background: var(--bg-app); }
