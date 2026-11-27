@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApp } from '../../store/app';
 import { clock } from '../../lib/date';
+import { collapseThreshold } from '../../lib/steadyHeader';
 import { t } from '../../lib/i18n';
 import { ToastView } from '../ToastView';
 import { SandboxStrip } from '../SandboxStrip';
@@ -133,7 +134,8 @@ function SideRail() {
  */
 function markScrolled(e: React.UIEvent<HTMLDivElement>) {
   const el = e.currentTarget;
-  el.dataset.scrolled = el.scrollTop > 4 ? 'true' : 'false';
+  // แผงน้ำเงินหดเมื่อเลื่อนเกินระยะที่มันหด ไม่ใช่ 4px — เหตุผลอยู่หัว lib/steadyHeader.ts
+  el.dataset.scrolled = el.scrollTop > collapseThreshold(el) ? 'true' : 'false';
 }
 
 export function Shell({ children, footer, overlay }: { children: ReactNode; footer?: ReactNode; overlay?: ReactNode }) {

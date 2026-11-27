@@ -1183,6 +1183,10 @@ button.formrow:focus-visible { outline: 2px solid var(--accent); outline-offset:
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .screen[data-scrolled='true'] .s-header.pagepanel { padding-top: 12px; padding-bottom: 13px; }
+/* margin-bottom ของแผงถูกตั้งทุกเฟรมจาก lib/steadyHeader.ts ให้เท่าส่วนที่หด — ห้ามมี transition ไม่งั้นตามไม่ทัน เนื้อหากระโดด */
+.s-header.pagepanel { transition: none; }
+/* ตอนวัดความสูงแผง (กาง/หด) ปิดแอนิเมชันทั้งหน้าชั่วเฟรมเดียว */
+.screen.is-measuring, .screen.is-measuring * { transition: none !important; }
 
 /* 1 · หน้าเกณฑ์ */
 .critpanel__kicker { font: 500 13px var(--font-body); color: rgba(255, 255, 255, 0.75); }
