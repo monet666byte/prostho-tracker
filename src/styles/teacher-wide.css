@@ -401,13 +401,10 @@
 
   .igh__hero {
     position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 20px;
-    /* น้ำเงิน → ม่วง ไล่ทางเดียวกับโลโก้ · ความเข้มกลางๆ + สูงกว่ามือถือ */
+    /* ไล่สีเฉียง น้ำเงิน → คราม → ม่วง ทางเดียวกับโลโก้ · สว่างกว่าโลโก้นิดให้ตัวขาวไม่ทึบ + สูงกว่ามือถือ */
     border-radius: 26px; padding: 32px 30px; min-height: 156px; color: #fff;
-    background:
-      radial-gradient(110% 140% at 0% 0%, #4f6ad8 0%, transparent 58%),
-      radial-gradient(110% 140% at 100% 100%, #8656c4 0%, transparent 60%),
-      linear-gradient(125deg, #2f4ca8 0%, #4a43aa 55%, #6c3d9f 100%);
-    box-shadow: 0 16px 32px -16px rgba(70, 60, 160, 0.55);
+    background: linear-gradient(115deg, #2a4fb2 0%, #5442ad 50%, #8a3fa6 100%);
+    box-shadow: 0 16px 32px -16px rgba(90, 60, 170, 0.55);
   }
   .igh__herotx { flex: 1; min-width: 0; }
   .igh__big { display: flex; align-items: baseline; gap: 10px; }
