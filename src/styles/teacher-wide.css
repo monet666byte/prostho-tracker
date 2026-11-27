@@ -401,13 +401,13 @@
 
   .igh__hero {
     position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 20px;
-    /* สว่างกว่าแผงมือถือหนึ่งขั้น + สูงขึ้น — จอกว้างแผงเตี้ยเข้มดูหนักเกินไป */
+    /* ความเข้มกลางๆ ระหว่างแผงมือถือกับน้ำเงินสด + สูงกว่ามือถือ — จอกว้างแผงเตี้ยเข้มดูหนักเกินไป */
     border-radius: 26px; padding: 32px 30px; min-height: 156px; color: #fff;
     background:
-      radial-gradient(120% 140% at 0% 0%, #6f86f0 0%, transparent 60%),
-      radial-gradient(120% 140% at 100% 100%, #5b93f5 0%, transparent 60%),
-      linear-gradient(150deg, #4b64d8, #4466d6);
-    box-shadow: 0 16px 32px -16px rgba(50, 90, 200, 0.5);
+      radial-gradient(120% 140% at 0% 0%, #5c72e2 0%, transparent 60%),
+      radial-gradient(120% 140% at 100% 100%, #4580ee 0%, transparent 60%),
+      linear-gradient(150deg, #3a51b6, #3550b4);
+    box-shadow: 0 16px 32px -16px rgba(45, 80, 185, 0.55);
   }
   .igh__herotx { flex: 1; min-width: 0; }
   .igh__big { display: flex; align-items: baseline; gap: 10px; }
