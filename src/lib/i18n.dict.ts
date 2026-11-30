@@ -1688,6 +1688,7 @@ export const DICT: Record<string, string> = {
   'ให้คะแนนอีก {n} ข้อ': 'Score {n} more',
   'ไม่มีงานรอประเมินแล้ว': 'Nothing left to evaluate',
   'แตะชื่อ = ประเมินคนนั้น': 'Tap a name to evaluate',
+  'ประเมินเรียงตามคิว': 'Evaluate in queue order',
   'ย่อ': 'Show less',
   'ดูอีก {n} คน': 'Show {n} more',
   'คาบที่ {i} จาก {n} ของคนนี้': 'session {i} of {n} for this student',

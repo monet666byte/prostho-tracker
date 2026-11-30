@@ -2,6 +2,7 @@ import { Bell, CaretDown, CaretRight, MagnifyingGlass, X } from '@phosphor-icons
 import { useState } from 'react';
 import { cloudEnabled } from '../../lib/cloud';
 import { LinkRequestsPanel, useLinkRequests } from './LinkRequestsPanel';
+import { PendingSheet } from './PendingSheet';
 import { typeMeta } from '../../domain/catalog';
 import { MAX_TOTAL } from '../../domain/checkin';
 import type { TodaySummary } from '../../domain/today';
@@ -12,7 +13,7 @@ import { greeting } from './TodayCard';
 
 /**
  * หน้าแรกอาจารย์บนมือถือ (แบบ B3) — งานเดียวที่ต้องทำคือ "ประเมิน" จึงขึ้นก่อนทุกอย่าง
- *   แผงน้ำเงิน: เลขใหญ่ = กี่คนรอประเมิน + ปุ่มเริ่มประเมิน
+ *   แผงน้ำเงิน: เลขใหญ่ = กี่คนรอประเมิน + ปุ่มเริ่มประเมิน (เปิดแผ่นรายชื่อก่อน ยังไม่เข้าหน้าให้คะแนน)
  *   รอประเมิน: จุดน้ำเงิน แตะชื่อ = เปิดประเมินคนนั้น · โชว์ 3 คนแรก ที่เหลือกด "ดูอีก n คน"
  *   อยู่ step เดิมมาสักพัก: จุดส้ม · ไม่นับวัน ไม่ใช้คำว่า "ต้องตาม" (ความช้าส่วนมากมาจากคนไข้)
  * ตัวเลขทุกตัวมาจาก todaySummary ชุดเดียวกับกล่องวันนี้บนจอใหญ่
@@ -39,6 +40,7 @@ export function PhoneHome({
   const [showAll, setShowAll] = useState(false);
   const [showAllDone, setShowAllDone] = useState(false);
   const [bellOpen, setBellOpen] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   /* กระดิ่ง = เรื่องที่รอให้อาจารย์ทำ แต่ไม่ได้อยู่ในรายชื่อรอประเมิน:
      นศ. แก้คาบตามที่ขอแล้ว (todaySummary.fixedList) · นศ. ขอผูกบัญชี (เฉพาะต่อ cloud) */
   const links = useLinkRequests();
@@ -104,7 +106,7 @@ export function PhoneHome({
           <div className="tph__big"><span>{t('ประเมินครบแล้ว')}</span></div>
         )}
         {pend.length > 0 && (
-          <button className="tph__start" onClick={onStart}>
+          <button className="tph__start" onClick={() => setListOpen(true)} aria-haspopup="dialog" aria-expanded={listOpen}>
             {t('เริ่มประเมิน')} <CaretRight size={18} weight="bold" />
           </button>
         )}
@@ -196,6 +198,12 @@ export function PhoneHome({
             </button>
           ))}
         </section>
+      )}
+      {listOpen && pend.length > 0 && (
+        <PendingSheet pend={pend} subtitle={`${t('กลุ่ม')} ${groupLabel(current)}`} studentName={studentName}
+          onPick={(id) => { setListOpen(false); onOpenEval(id); }}
+          onQueue={() => { setListOpen(false); onStart(); }}
+          onClose={() => setListOpen(false)} />
       )}
       {bellOpen && (
         <div className="tsheet" role="dialog" aria-modal="true" aria-label={t('แจ้งเตือน')}>

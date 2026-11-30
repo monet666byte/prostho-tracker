@@ -6,6 +6,8 @@ import type { CheckIn } from '../../domain/types';
 import type { TodaySummary } from '../../domain/today';
 import { usePhotos, usePhotoSrc } from '../../hooks/data';
 import { useEvalDrafts } from '../../hooks/useEvalDrafts';
+import { useState } from 'react';
+import { PendingSheet } from './PendingSheet';
 import { thaiShort, toISODate } from '../../lib/date';
 import { t } from '../../lib/i18n';
 import { waitReasonLabel } from '../../lib/waitReason';
@@ -46,6 +48,8 @@ export function WideHome({
 }) {
   /* คะแนนที่ให้ค้างไว้ในหน้าประเมิน (ยังไม่บันทึก) — ชุดเดียวกับหน้าประเมิน การ์ดจึงบอก "ให้แล้ว 2 จาก 8 ข้อ" ได้ */
   const [drafts] = useEvalDrafts(teacherId, group);
+  /* ปุ่มบนแผงน้ำเงินเปิดรายชื่อคนที่รอก่อน — ยังไม่พาเข้าหน้าให้คะแนน */
+  const [listOpen, setListOpen] = useState(false);
   const pend = summary.pendingList;
   const now = new Date();
   const stuck = summary.staleList.slice(0, 4);
@@ -71,7 +75,7 @@ export function WideHome({
             </span>
           </div>
           {pend.length > 0 && (
-            <button className="igh__start" onClick={onStart}>
+            <button className="igh__start" onClick={() => setListOpen(true)} aria-haspopup="dialog" aria-expanded={listOpen}>
               {t('เริ่มประเมิน')} <CaretRight size={18} weight="bold" />
             </button>
           )}
@@ -124,6 +128,13 @@ export function WideHome({
           );
         })}
       </div>
+
+      {listOpen && pend.length > 0 && (
+        <PendingSheet pend={pend} subtitle={groupLine} studentName={studentName} studentCode={studentCode}
+          onPick={(id) => { setListOpen(false); onOpenEval(id); }}
+          onQueue={() => { setListOpen(false); onStart(); }}
+          onClose={() => setListOpen(false)} />
+      )}
 
       <aside className="igh__side">
         <div className="igh__me">

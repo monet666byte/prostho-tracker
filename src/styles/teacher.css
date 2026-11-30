@@ -1975,6 +1975,29 @@ button.todaycard__line:focus-visible { outline: 2px solid var(--accent); outline
    ฟอนต์ Prompt/Sarabun + พื้นฟ้าจางมีแสงนุ่มมุมขวาบน (ไม่ใช้แสงเฉียงเป็นเส้น — ดูเป็นแถบชัดเกิน) + แผงน้ำเงินก้อนสีไหล (ชุดเดียวกับ liquid.css ฝั่ง นศ.)
    แถบเมนูบนที่เลื่อนข้าง ~11 แท็บ ถูกแทนด้วยแถบล่างลอย 3 ปุ่ม + แผ่น "เพิ่มเติม" (TeacherShell) */
 .ttabs, .tsheet { display: none; }
+/* แผ่นรายชื่อรอประเมิน (PendingSheet) — ใช้ทั้งมือถือ (แผ่นเลื่อนขึ้น) และจอกว้าง (กล่องกลางจอ · teacher-wide.css) */
+.tps__hd { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.tps__hd b { font: 700 19px var(--font-head); color: #101828; }
+.tps__hd small { font: 500 14px var(--font-body); color: #667085; }
+.tps__hint { margin: -4px 4px 0; font: 400 13.5px var(--font-body); color: #667085; }
+.tps__list { display: flex; flex-direction: column; border-radius: 18px; background: #f8f9fb; overflow: hidden; }
+.tps__row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; box-sizing: border-box; min-height: 58px;
+  border: 0; background: transparent; text-align: left; cursor: pointer; color: inherit; font: inherit;
+}
+.tps__row + .tps__row { border-top: 1px solid #eef0f4; }
+.tps__row:active, .tps__row:hover { background: #eef2fb; }
+.tps__dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #2b5ce6; }
+.tps__who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tps__who b { font: 600 15.5px var(--font-head); color: #101828; overflow-wrap: anywhere; }
+.tps__who b .mono { margin-left: 8px; font: 500 13px var(--font-mono); color: #475467; }
+.tps__who small { font: 400 13.5px/1.45 var(--font-body); color: #475467; }
+.tps__who small em { font-style: normal; color: #9a3f06; }
+.tps__chev { flex: none; color: #98a2b3; }
+.tps__queue {
+  height: 48px; border: 1px solid rgba(30, 50, 110, 0.14); border-radius: 999px; background: #fff;
+  font: 600 15px var(--font-head); color: var(--panel); cursor: pointer;
+}
 @media (max-width: 780px) {
   .window {
     --font-head: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif;
