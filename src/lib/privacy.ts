@@ -81,6 +81,24 @@ export function patientTitle(p: PatientLike, namesOn: boolean, tr: (s: string) =
   return p.hn ? `HN ${p.hn}` : caseCode(p.id);
 }
 
+/** คำนำหน้าชื่อผู้ป่วยที่ตัดทิ้งเวลาเรียกด้วยชื่อต้น (ไทยมักเขียนติดชื่อ ไม่เว้นวรรค) */
+const PATIENT_TITLE = /^(นางสาว|น\.ส\.|นส\.|นาย|นาง|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|Mrs\.?|Mr\.?|Ms\.?|Miss)\s*/i;
+
+/**
+ * ชื่อต้นของผู้ป่วยอย่างเดียว ไม่มีคำนำหน้า ไม่มีนามสกุล — ใช้บนการ์ดหน้าแรก นศ. ที่ที่น้อย
+ * ("นางสาวสมหญิง ใจดี" → "สมหญิง") · กติกาสวิตช์ชื่อเหมือน patientTitle ทุกอย่าง: ปิด/ไม่มีชื่อ → HN
+ * ชื่อสมมติในเดโม ("ผู้ป่วย A") คงไว้ทั้งก้อน ไม่งั้นทุกเคสเหลือแค่ "ผู้ป่วย"
+ * ตัดแล้วว่าง (มีแต่คำนำหน้า) → ใช้ชื่อเต็มแทน ไม่ปล่อยหัวเรื่องว่าง
+ */
+export function patientFirstName(p: PatientLike, namesOn: boolean, tr: (s: string) => string = (s) => s): string {
+  const full = patientTitle(p, namesOn, tr);
+  if (!namesOn || !p.name?.trim()) return full;
+  const v = full.replace(/\s+/g, ' ').trim();
+  if (/^ผู้ป่วย\s/.test(p.name.trim())) return v;
+  const first = v.replace(PATIENT_TITLE, '').trim().split(' ')[0];
+  return first || v;
+}
+
 /** ชื่อ + HN ในบรรทัดเดียว ("สมชาย · HN 123") — ไม่ใช้ชื่อ = "HN 123" ไม่ซ้ำสองรอบ */
 export function patientWithHn(p: PatientLike, namesOn: boolean, tr: (s: string) => string = (s) => s): string {
   if (namesOn && p.name?.trim()) return p.hn ? `${tr(p.name)} · HN ${p.hn}` : tr(p.name);

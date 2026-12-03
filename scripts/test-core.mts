@@ -11,7 +11,7 @@
  *   · cheer.ts    — ข้อความบนหน้าแรกของนักศึกษา พูดผิดคือพูดถึงเคสที่เขาคืนไปแล้ว
  */
 import {
-  caseCode, identityLevelFor, maskedHn, maskedName, patientLabel, patientTitle, patientWithHn,
+  caseCode, identityLevelFor, maskedHn, maskedName, patientFirstName, patientLabel, patientTitle, patientWithHn,
   type IdentitySurface, type PatientLike,
 } from '../src/lib/privacy.ts';
 import {
@@ -365,6 +365,13 @@ console.log('\nสวิตช์ "ใช้ชื่อผู้ป่วย" (
   ok('เปิด → ชื่อตามปกติ', patientTitle(P, true) === P.name && patientWithHn(P, true) === `${P.name} · HN 6612345`);
   ok('เปิด แต่เคสนำร่องไม่มีชื่อ → HN แทนช่องว่าง', patientTitle({ ...P, name: '' }, true) === 'HN 6612345');
   ok('ไม่มีทั้งชื่อและ HN → รหัสเคส ไม่ใช่ว่างเปล่า', patientTitle({ ...P, name: '', hn: '' }, false) === caseCode(P.id));
+  // ชื่อต้นบนการ์ดหน้าแรก — กติกาสวิตช์ต้องเหมือน patientTitle (ปิด = HN เสมอ)
+  ok('ชื่อต้น: ปิด → HN ไม่ใช่ชื่อ', patientFirstName(P, false) === 'HN 6612345', patientFirstName(P, false));
+  ok('ชื่อต้น: ตัดคำนำหน้าติดชื่อ + นามสกุล', patientFirstName({ ...P, name: 'นางสาวสมหญิง ใจดี' }, true) === 'สมหญิง', patientFirstName({ ...P, name: 'นางสาวสมหญิง ใจดี' }, true));
+  ok('ชื่อต้น: คำนำหน้ามีเว้นวรรค', patientFirstName({ ...P, name: 'นาย สมชาย  รักดี' }, true) === 'สมชาย', patientFirstName({ ...P, name: 'นาย สมชาย  รักดี' }, true));
+  ok('ชื่อต้น: ชื่อสมมติเดโมคงทั้งก้อน', patientFirstName({ ...P, name: 'ผู้ป่วย A' }, true) === 'ผู้ป่วย A');
+  ok('ชื่อต้น: มีแต่คำนำหน้า → ไม่ว่าง', patientFirstName({ ...P, name: 'นาย' }, true) === 'นาย');
+  ok('ชื่อต้น: เปิดแต่ไม่มีชื่อ → HN', patientFirstName({ ...P, name: '' }, true) === 'HN 6612345');
   const full = patientLabel(P, 'full', false);
   const ini = patientLabel(P, 'initials', false);
   ok('ป้ายหน้าอาจารย์: ปิดชื่อ + ระดับเต็ม → HN ไม่มีชื่อ', full.name === 'HN 6612345' && !JSON.stringify(full).includes('สม'), full);

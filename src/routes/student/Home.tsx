@@ -17,7 +17,7 @@ import { useCheckIns, usePatientNamesOn, usePending, useSect2, useSect3, useSelf
 import { daysUntil, thaiShort, toISODate, weekMonday } from '../../lib/date';
 import { firstNameOnly } from '../../domain/group';
 import { personName, t, tSexAge, tText } from '../../lib/i18n';
-import { patientTitle } from '../../lib/privacy';
+import { patientFirstName, patientTitle } from '../../lib/privacy';
 import { workLabel, workMeta } from '../../domain/catalog';
 import type { PeriodWip, Settings, WorkpieceView } from '../../domain/types';
 import { cheerLine, dailyQuote } from '../../domain/cheer';
@@ -119,7 +119,8 @@ function PanelSlide({
             onClick={(e) => { e.preventDefault(); onOpen(); }}
             aria-label={`${patientTitle(w.patient, namesOn, t)} · ${t('เปิดรายละเอียดเคส')}`}
           >
-            {patientTitle(w.patient, namesOn, t)}
+            {/* ชื่อต้นอย่างเดียว (ไม่มีคำนำหน้า/นามสกุล) — ชื่อเต็มอยู่ในหน้าเคส */}
+            {patientFirstName(w.patient, namesOn, t)}
           </Link>
           {/* ชนิดงาน + ซี่/บนล่าง ห้ามตัด (คนไข้คนเดียวมีได้หลายชิ้น) · HN/เพศอายุไว้ท้าย ตัดด้วย … ได้ */}
           <div className="hc__meta">
@@ -324,7 +325,7 @@ function CasePanel({
           aria-label={t('ดูเคสถัดไป: {p}', { p: patientTitle(back.patient, namesOn, t) })}
         >
           <span className="hstack__peek">
-            <b>{patientTitle(back.patient, namesOn, t)}</b><small>{backMeta.kind}</small>
+            <b>{patientFirstName(back.patient, namesOn, t)}</b><small>{backMeta.kind}</small>
           </span>
           {cases.length > 2 && <span className="hstack__more">{t('+{n} เคส', { n: cases.length - 2 })}</span>}
         </button>
@@ -797,7 +798,7 @@ export default function Home() {
                   <span className="minirow__top">
                     <TypeBadge work={w} />
                     <span className="minirow__name">
-                      {patientTitle(w.patient, namesOn, t)}
+                      {patientFirstName(w.patient, namesOn, t)}
                       {w.tooth ? ` · ${t('ซี่')} ${w.tooth}` : w.arch ? ` · ${w.arch === 'upper' ? t('บน') : t('ล่าง')}` : ''}
                       {' · '}<span className="mono">{Math.max(progression(w), 0)}/{maxProgression(w)}</span>
                     </span>
