@@ -1,6 +1,7 @@
 import { ArrowLeft, CameraPlus, Check, CheckCircle, Circle, CircleDashed, Images, MinusCircle, SealCheck } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { HERO, backWithHero } from '../../lib/caseHero';
 import { PendingBadge, PhotoSlot, SelfBadge } from '../../components/ui/Bits';
 import { ConfirmSheet } from '../../components/student/ConfirmSheet';
 import { recordStepLabel } from '../../components/student/stepLabel';
@@ -181,12 +182,13 @@ export default function WorkpieceDetail() {
       </>}
     >
       {/* หัวหน้าเป็นแผงน้ำเงินแบบเดียวกับหน้าแรก — เลข step ตัวเล็กลง (ผู้ใช้ขอ) ให้ตาไปที่ขั้นย่อยในไทม์ไลน์ก่อน */}
-      <header className="s-header pagepanel">
+      {/* view-transition-name ตรงกับการ์ดหน้าแรก (lib/caseHero.ts) — แตะชื่อบนการ์ดแล้วการ์ดขยายมาเป็นหัวนี้ ย้อนกลับก็หดคืน */}
+      <header className="s-header pagepanel" style={{ viewTransitionName: HERO.card }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button className="iconbtn iconbtn--plain" onClick={() => navigate(-1)} aria-label={t('ย้อนกลับ')}>
+          <button className="iconbtn iconbtn--plain" onClick={() => backWithHero(() => navigate(-1))} aria-label={t('ย้อนกลับ')}>
             <ArrowLeft size={17} />
           </button>
-          <h1 style={{ flex: 1, minWidth: 0, margin: 0, font: '700 20px/1.3 var(--font-head)', color: '#fff' }}>{patientTitle(w.patient, namesOn, t)}</h1>
+          <h1 style={{ flex: 1, minWidth: 0, margin: 0, font: '700 20px/1.3 var(--font-head)', color: '#fff', viewTransitionName: HERO.name }}>{patientTitle(w.patient, namesOn, t)}</h1>
         </div>
 
         <div className="detailpanel__meta">
@@ -216,8 +218,8 @@ export default function WorkpieceDetail() {
           </div>
         )}
 
-        <div className="detailpanel__step">Step {nowProg} <span>/ {max}</span></div>
-        <div className="hp__track" aria-hidden>
+        <div className="detailpanel__step" style={{ viewTransitionName: HERO.step }}>Step {nowProg} <span>/ {max}</span></div>
+        <div className="hp__track" aria-hidden style={{ viewTransitionName: HERO.track }}>
           <span className="hp__rail" />
           <span className="hp__fill" style={{ width: `${stepFraction(w) * 100}%` }} />
           {startG && startG.progression !== nowProg && (

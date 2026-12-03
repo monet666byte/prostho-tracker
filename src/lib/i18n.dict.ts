@@ -22,6 +22,17 @@ export const DICT: Record<string, string> = {
   'ความคืบหน้าเฉลี่ย': 'Average progress',
   'ไว้ดูเฉยๆ ไม่ใช่งานค้าง — ส่วนใหญ่มาจากนัดคนไข้': 'Just for awareness, not overdue work — usually down to patient appointments',
   'ไม่มีเคสที่อยู่ step เดิมนาน': 'No cases have stayed on one step for long',
+  // ── หน้าแรก นศ.: การ์ดซ้อน + รายการงานอื่นแบบพับได้ ──
+  'ฟันบน': 'upper',
+  'ฟันล่าง': 'lower',
+  'ขั้นย่อย {a} จาก {b}': 'Sub-step {a} of {b}',
+  'ขั้นย่อยที่ {a} จาก {b} · แตะเพื่อดูทั้งหมด': 'Sub-step {a} of {b} · tap to see all',
+  'บันทึกขั้นนี้เสร็จ': 'Mark this step done',
+  'งานอื่นอีก {n} ชิ้น': '{n} more case(s)',
+  '+{n} เคส': '+{n} cases',
+  '{n} / {m} เคส': 'Case {n} / {m}',
+  'ดูเคสถัดไป: {p}': 'Next case: {p}',
+  'งานที่ทำอยู่': 'In progress',
   // ── หน้าแรก นศ.: แผงงานถัดไปแบบปัดได้ + ทางลัด ──
   'ทางลัด': 'Shortcuts',
   'เพิ่มชิ้นงาน': 'Add case',

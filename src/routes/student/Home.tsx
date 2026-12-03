@@ -1,4 +1,4 @@
-import { ArrowBendUpLeft, Bell, BookOpen, Camera, CaretRight, Check, CheckCircle, HandTap, Hourglass, Lock, MagnifyingGlass, MapPin, Medal, PencilSimple, Plus } from '@phosphor-icons/react';
+import { ArrowBendUpLeft, Bell, BookOpen, Camera, CaretDown, CaretRight, Check, CheckCircle, HandTap, Hourglass, Lock, MagnifyingGlass, MapPin, Medal, PencilSimple, Plus } from '@phosphor-icons/react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PendingBadge, SelfBadge, StaleBadge, TypeBadge } from '../../components/ui/Bits';
@@ -6,7 +6,6 @@ import { ActivityChips, PatientSelect, SameAsLast, NoPatientWait, applyNoPatient
 import { checkInNow } from '../../components/student/checkInNow';
 import { useScanCheckIn } from '../../components/student/ScanCheckIn';
 import { ConfirmSheet } from '../../components/student/ConfirmSheet';
-import { GlassButton } from '../../components/student/GlassButton';
 import { recordStepLabel } from '../../components/student/stepLabel';
 import { Shell } from '../../components/student/Shell';
 import { SyncBanner } from '../../components/student/SyncBanner';
@@ -25,6 +24,7 @@ import { cheerLine, dailyQuote } from '../../domain/cheer';
 import { activeStepGroup, caseCountTotals, groupByReqRow, currentProc, daysSinceUpdate, isStale, maxProgression, needsWaitNudge, nextProc, procLabel, progression, isActiveWork, stepFraction, stepGroups, stepsPassed } from '../../domain/rules';
 import { currentActor, useApp } from '../../store/app';
 import { tapFeedback } from '../../lib/haptic';
+import { HERO, heroCaseId, openCaseFromCard } from '../../lib/caseHero';
 import { NO_PATIENT_ACTIVITY, periodLabels, returnOpen, returnReasonText } from '../../domain/checkin';
 import { isSect2Evaluated } from '../../domain/sect2';
 import { isSect3Evaluated } from '../../domain/sect3';
@@ -57,42 +57,24 @@ function useCountUp(target: number, run: boolean, ms = 850, delay = 150) {
 }
 
 /**
- * วงแหวนขั้นย่อยที่เสร็จ — เป็นปุ่มกาง/พับรายการขั้นย่อยในตัว (แทนแถบกางแยกที่ทำให้แผงสูงและรก)
- * ตัวเลขวางซ้อนเป็น HTML ไม่ใส่ใน <text> ของ svg ให้ฟอนต์ตรงกับทั้งหน้า
+ * บรรทัดรองใต้ชื่อคนไข้บนการ์ด: ชนิดงาน + ซี่/ฟันบน-ล่าง (ห้ามตัด — คนไข้คนเดียวมีบนกับล่างเป็นคนละชิ้นได้)
+ * กับท่อนท้ายที่ตัดด้วย … ได้: ใช้ชื่อ = HN · ไม่ใช้ชื่อ (นำร่อง) หัวเรื่องเป็น HN อยู่แล้ว ท้ายเลยเป็นเพศ/อายุ
  */
-function SubRing({ done, total, open, onToggle, intro }: { done: number; total: number; open: boolean; onToggle: () => void; intro: boolean }) {
-  const R = 24;
-  const C = 2 * Math.PI * R;
-  const shown = useCountUp(done, intro, 700, 350);
-  return (
-    <button className="hp__ring" onClick={onToggle} aria-expanded={open} aria-label={t('ขั้นย่อยที่เสร็จ {a} จาก {b} · แตะเพื่อดูทั้งหมด', { a: done, b: total })}>
-      <span className="hp__ringbox">
-        <svg width="46" height="46" viewBox="0 0 60 60" aria-hidden>
-          <circle cx="30" cy="30" r={R} fill="none" stroke="rgba(255,255,255,.2)" strokeWidth="6" />
-          <circle
-            className="hp__ringarc"
-            cx="30" cy="30" r={R} fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round"
-            strokeDasharray={`${(C * done) / Math.max(1, total)} ${C}`} transform="rotate(-90 30 30)"
-            style={{ transition: 'stroke-dasharray .45s cubic-bezier(.2,.8,.2,1)' }}
-          />
-        </svg>
-        <span className="hp__ringnum">{shown}/{total}</span>
-      </span>
-      <span className="hp__ringcap">
-        {t('ขั้นย่อย')}
-        <CaretRight size={12} weight="bold" className="hp__chev" data-open={open} />
-      </span>
-    </button>
-  );
+function caseMetaParts(w: WorkpieceView, namesOn: boolean): { kind: string; tail: string } {
+  const where = w.tooth ? `${t('ซี่')} ${w.tooth}` : w.arch ? (w.arch === 'upper' ? t('ฟันบน') : t('ฟันล่าง')) : '';
+  const kind = [workLabel(w), where].filter(Boolean).join(' ');
+  const tail = namesOn ? (w.patient.hn ? `HN ${w.patient.hn}` : '') : (w.patient.sexAge ? tSexAge(w.patient.sexAge) : '');
+  return { kind, tail };
 }
 
 /**
- * แผง "งานถัดไป" หนึ่งเคส (หนึ่งหน้าในแผงที่ปัดได้)
+ * การ์ด "งานถัดไป" หนึ่งเคส (หนึ่งหน้าในการ์ดที่ปัดได้)
+ * หัว: ชื่อคนไข้ (แตะเปิดเคส) + ชนิดงาน · Step มุมขวา
  * เส้น step มีหมุดแค่สามตัว: เริ่ม · ตอนนี้ · ปิดเคส — แตะหมุดหัว/ท้ายเพื่อดูว่าขั้นนั้นคืออะไร
- * ส่วนกลาง: "กำลังทำ" + ชื่อขั้น + วงแหวนขั้นย่อย · แถบกางรายการขั้นย่อยทั้ง step · ปุ่มบอกชื่องานที่จะบันทึก
+ * ส่วนกลาง: ชื่อขั้น + บรรทัด "ขั้นย่อย x จาก y" (แตะกางรายการ) · ปุ่มบันทึก
  */
 function PanelSlide({
-  w, pending, stale, onPass, onWip, wipToday, intro,
+  w, pending, stale, onPass, onWip, wipToday, intro, hero, onOpen,
 }: {
   w: WorkpieceView;
   pending: boolean;
@@ -104,6 +86,9 @@ function PanelSlide({
   wipToday?: PeriodWip;
   /** เล่นแอนิเมชันเปิดแอป (เฉพาะหน้าแรกของแผง ครั้งแรกที่เปิดแอป) */
   intro: boolean;
+  /** การ์ดใบที่โชว์อยู่ — ชิ้นส่วนของมันเลื่อนไปเป็นหัวหน้าเคสตอนเปิด (ต้องมีใบเดียว) */
+  hero: boolean;
+  onOpen: () => void;
 }) {
   const namesOn = usePatientNamesOn();
   const [peek, setPeek] = useState<'start' | 'end' | null>(null);
@@ -118,25 +103,31 @@ function PanelSlide({
   const at = (prog: number) => `${(prog / Math.max(1, max)) * 100}%`;
   // หมุดหัว/ท้ายอยู่ชิดหมุด "ตอนนี้" เกินไป ป้ายจะทับกัน → ซ่อนแค่ป้าย หมุดยังแตะได้
   const tight = (prog: number) => Math.abs(prog - nowProg) / Math.max(1, max) < 0.2;
-  const where = w.tooth ? ` · ${t('ซี่')} ${w.tooth}` : w.arch ? ` · ${w.arch === 'upper' ? t('บน') : t('ล่าง')}` : '';
-  const btnLabel = next ? recordStepLabel(next.name) : '';
+  const { kind, tail } = caseMetaParts(w, namesOn);
   const stepShown = useCountUp(nowProg, intro);
+  // ตำแหน่งขั้นย่อยที่กำลังทำ (ที่ 3 จาก 4) — ตรงกับวงประในรายการขั้นของหน้าเคส
+  const subAt = next && active ? active.procs.findIndex((p) => p.index === next.index) + 1 : 0;
+  const vt = (name: string) => (hero ? { viewTransitionName: name } : undefined);
 
   return (
     <div className={`hp__slide t-${w.type}`}>
       <div className="hp__top">
-        <span className="hp__who">
-          <b>{patientTitle(w.patient, namesOn, t)}</b>{' '}
-          {/* ชื่อชนิดงานจริง (Complicated APD / Co-Cr RPD …) แทนป้ายแถวเกณฑ์ "CD/APD" */}
-          <span className="hp__chip"><i style={{ background: workMeta(w).color }} />{workLabel(w)}</span>
-          {where}
-          {/* ไม่ใช้ชื่อ (นำร่อง) = HN เป็นหัวเรื่อง · เพศ/อายุช่วยแยกคนไข้ที่ HN คล้ายกัน */}
-          {!namesOn && w.patient.sexAge ? ` · ${tSexAge(w.patient.sexAge)}` : ''}
-        </span>
-        <span className="hp__step">Step {stepShown} <span className="hp__of">/ {max}</span></span>
-        <Link to={`/app/work/${w.id}`} className="hp__open" aria-label={t('เปิดรายละเอียดเคส')}>
-          <CaretRight size={18} weight="bold" />
-        </Link>
+        <div className="hc__head">
+          {/* แตะชื่อ = เปิดเคส (แทนลูกศรเดิม) · การ์ดขยายเป็นหัวหน้าเคส */}
+          <Link
+            to={`/app/work/${w.id}`} className="hc__name" style={vt(HERO.name)}
+            onClick={(e) => { e.preventDefault(); onOpen(); }}
+            aria-label={`${patientTitle(w.patient, namesOn, t)} · ${t('เปิดรายละเอียดเคส')}`}
+          >
+            {patientTitle(w.patient, namesOn, t)}
+          </Link>
+          {/* ชนิดงาน + ซี่/บนล่าง ห้ามตัด (คนไข้คนเดียวมีได้หลายชิ้น) · HN/เพศอายุไว้ท้าย ตัดด้วย … ได้ */}
+          <div className="hc__meta">
+            <span className="hc__kind">{kind}</span>
+            {tail && <span className="hc__tail">&nbsp;· {tail}</span>}
+          </div>
+        </div>
+        <span className="hp__step" style={vt(HERO.step)}>Step {stepShown} <span className="hp__of">/ {max}</span></span>
       </div>
       {(pending || stale) && (
         <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
@@ -145,7 +136,7 @@ function PanelSlide({
         </div>
       )}
 
-      <div className="hp__track">
+      <div className="hp__track" style={vt(HERO.track)}>
         <span className="hp__rail" />
         <span className="hp__fill" style={{ width: `${stepFraction(w) * 100}%` }} />
         {startG && startG.progression !== nowProg && (
@@ -197,15 +188,17 @@ function PanelSlide({
       )}
       {peek === null && (next && active ? (
         <div className="hp__info">
-          <div className="hp__now">
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div className="hp__kicker hp__kicker--hi">{t('กำลังทำ')}</div>
-              <Link to={`/app/work/${w.id}`} className="hp__name">{next.name}</Link>
-            </div>
-            {active.procs.length > 1 && (
-              <SubRing done={active.done} total={active.procs.length} open={open} onToggle={() => setOpen(!open)} intro={intro} />
-            )}
-          </div>
+          {/* ป้าย "กำลังทำ" ตัดออก — ชื่อขั้นตัวใหญ่ตรงนี้คือขั้นที่กำลังทำอยู่แล้ว · วงขั้นย่อยเป็นบรรทัดเล็กใต้ชื่อขั้น */}
+          <div className="hc__cur">{next.name}</div>
+          {active.procs.length > 1 && (
+            <button
+              className="hc__sub" onClick={() => setOpen(!open)} aria-expanded={open}
+              aria-label={t('ขั้นย่อยที่ {a} จาก {b} · แตะเพื่อดูทั้งหมด', { a: subAt, b: active.procs.length })}
+            >
+              {t('ขั้นย่อย {a} จาก {b}', { a: subAt, b: active.procs.length })}
+              <CaretRight size={12} weight="bold" className="hp__chev" data-open={open} />
+            </button>
+          )}
           {next.selfPerformed && (
             <div className="hp__self">
               <HandTap size={15} weight="fill" />
@@ -241,7 +234,7 @@ function PanelSlide({
           {/* ปุ่มรองซ้าย ปุ่มหลักขวา — ลำดับเดียวกับในแผ่นบันทึก */}
           <div className="hp__actions">
             {onWip && !wipToday && <button className="hp__ghost" onClick={onWip}>{t('ยังไม่เสร็จ')}</button>}
-            <GlassButton onClick={onPass}>{btnLabel}</GlassButton>
+            <button className="hp__btn hc__btn" onClick={onPass} aria-label={recordStepLabel(next.name)}>{t('บันทึกขั้นนี้เสร็จ')}</button>
           </div>
         </div>
       ) : (
@@ -254,9 +247,9 @@ function PanelSlide({
   );
 }
 
-/** แผงงานถัดไปแบบปัดซ้าย-ขวาเปลี่ยนเคส (จุดใต้แผงกดได้) */
+/** การ์ดงานถัดไปแบบปัดซ้าย-ขวาเปลี่ยนเคส (จุดใต้การ์ดกดได้ · แตะการ์ดใบหลังไปเคสนั้น) */
 function CasePanel({
-  cases, index, onIndex, pending, settings, onPass, onWip, wipBy, intro,
+  cases, index, onIndex, pending, settings, onPass, onWip, wipBy, intro, onOpen,
 }: {
   cases: WorkpieceView[];
   index: number;
@@ -267,7 +260,9 @@ function CasePanel({
   onWip?: (id: string) => void;
   wipBy: Map<string, PeriodWip>;
   intro: boolean;
+  onOpen: (id: string) => void;
 }) {
+  const namesOn = usePatientNamesOn();
   const [dx, setDx] = useState(0);
   // ป้าย "ค้าง x วัน" ไม่ขึ้นในแผง — ผู้ใช้ว่ารก ให้แบนเนอร์เตือนใต้แผงบอกแทน
   // แต่ถ้าแบนเนอร์ใช้ไม่ได้ (เซิร์ฟเวอร์ยังไม่มีช่องรอคนไข้) ต้องคงป้ายไว้ ไม่งั้นเคสค้างหายจากหน้าแรกเงียบๆ
@@ -312,11 +307,29 @@ function CasePanel({
     setTimeout(() => { drag.current = null; }, 0);
   }
 
+  // การ์ดซ้อนสองชั้นเสมอ: ใบหลังโผล่หัวบอกเคสถัดไป · เกินสองเคสขึ้นป้าย "+n เคส" (ไม่ซ้อนเป็นตั้ง)
+  const backIdx = cases.length > 1 ? (index + 1) % cases.length : -1;
+  const back = backIdx >= 0 ? cases[backIdx] : null;
+  const backMeta = back ? caseMetaParts(back, namesOn) : null;
+
   return (
     <>
-    <section className={`hp${intro ? ' hp--intro' : ''}`} aria-roledescription="carousel" aria-label={t('งานถัดไป')}>
-      {/* พื้นแผงเปล่าให้ปุ่มกระจกหักเห (GlassButton) — ตัวจริงมองไม่เห็น */}
-      <div className="hp__glassbg" aria-hidden />
+    <section
+      className={`hstack${back ? ' hstack--two' : ''}${intro ? ' hp--intro' : ''}`}
+      aria-roledescription="carousel" aria-label={t('งานถัดไป')}
+    >
+      {back && backMeta && (
+        <button
+          className="hstack__back" onClick={() => onIndex(backIdx)}
+          aria-label={t('ดูเคสถัดไป: {p}', { p: patientTitle(back.patient, namesOn, t) })}
+        >
+          <span className="hstack__peek">
+            <b>{patientTitle(back.patient, namesOn, t)}</b><small>{backMeta.kind}</small>
+          </span>
+          {cases.length > 2 && <span className="hstack__more">{t('+{n} เคส', { n: cases.length - 2 })}</span>}
+        </button>
+      )}
+      <div className="hcard" style={{ viewTransitionName: HERO.card }}>
       <div
         className="hp__viewport"
         style={{ height }}
@@ -344,15 +357,18 @@ function CasePanel({
               <PanelSlide
                 w={w} pending={pending.has(w.id)} stale={!waitReady && isStale(w, settings)}
                 onPass={() => onPass(w.id)} onWip={onWip ? () => onWip(w.id) : undefined} wipToday={wipBy.get(w.id)}
-                intro={intro && i === index}
+                intro={intro && i === index} hero={i === index} onOpen={() => onOpen(w.id)}
               />
             </div>
           ))}
         </div>
       </div>
+      </div>
     </section>
-      {/* จุดบอกหน้าอยู่ใต้แผง (บนพื้นเทา) — แผงเตี้ยลง */}
-      {cases.length > 1 && (
+      {/* เกิน 7 เคสจุดเล็กจนนับไม่ได้ → บอกเป็นตัวเลขแทน (ยังปัดได้เหมือนเดิม) */}
+      {cases.length > 7 ? (
+        <div className="hstack__count" aria-live="polite">{t('{n} / {m} เคส', { n: index + 1, m: cases.length })}</div>
+      ) : cases.length > 1 && (
         <div className="hp__dots">
           {cases.map((w, i) => (
             <button
@@ -374,13 +390,6 @@ function CasePanel({
 
 /** แอนิเมชันเปิดแอปเล่นครั้งเดียวต่อการเปิดแอป — กลับมาหน้าแรกซ้ำไม่เล่นอีก */
 let introPlayed = false;
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return t('สวัสดีตอนเช้า');
-  if (h < 17) return t('สวัสดีตอนบ่าย');
-  return t('สวัสดีตอนเย็น');
-}
 
 export default function Home() {
   const { session, settings, openSheet, showToast, touch } = useApp();
@@ -438,10 +447,19 @@ export default function Home() {
         : t('ภาคเปิดให้ทำแล้ว · แตะเพื่อเริ่ม');
 
   const active = works.filter(isActiveWork);
+  const homeName = firstNameOnly(personName(student, 'นักศึกษา'));
   const recent = [...active].sort((a, b) => b.lastUpdatedAt.localeCompare(a.lastUpdatedAt));
-  // แผงงานถัดไปปัดดูได้ทีละเคส (5 เคสล่าสุด) · เคสที่ไม่ได้อยู่บนแผงตอนนี้เป็นแถวย่อด้านล่าง กดปุ่มขวาผ่าน step ได้เลย
-  const panelCases = recent.slice(0, 5);
+  // การ์ดงานถัดไปปัดดูได้ทีละเคส (ทุกเคสที่กำลังทำ เรียงอัปเดตล่าสุดก่อน)
+  const panelCases = recent;
   const [slideAt, setSlideAt] = useState(0);
+  // กลับจากหน้าเคสที่เปิดจากการ์ด → ให้การ์ดใบนั้นอยู่หน้าสุด หัวน้ำเงินจะหดกลับลงที่เดิม
+  // (รายการเคสโหลดทีหลังได้ จึงรอจนเจอแล้วค่อยตั้งครั้งเดียว)
+  const heroPending = useRef(heroCaseId());
+  useEffect(() => {
+    if (!heroPending.current) return;
+    const i = panelCases.findIndex((w) => w.id === heroPending.current);
+    if (i >= 0) { setSlideAt(i); heroPending.current = null; }
+  }, [panelCases]);
   const [intro, setIntro] = useState(() => {
     if (introPlayed) return false;
     let reduce = false;
@@ -457,7 +475,12 @@ export default function Home() {
     return () => clearTimeout(id);
   }, [intro, hasCases]);
   const slide = Math.min(slideAt, Math.max(0, panelCases.length - 1));
-  const rest = panelCases.filter((_, i) => i !== slide);
+  // รายการ "งานอื่นอีก n ชิ้น" = ทุกเคสที่กำลังทำ ยกเว้นสองใบที่อยู่บนการ์ดแล้ว (ใบหน้า + ใบหลัง)
+  const onCards = new Set([panelCases[slide]?.id, panelCases.length > 1 ? panelCases[(slide + 1) % panelCases.length]?.id : undefined]);
+  const rest = recent.filter((w) => !onCards.has(w.id));
+  // พับไว้ทุกครั้งที่เปิดหน้าแรก — กางเมื่ออยากดู
+  const [restOpen, setRestOpen] = useState(false);
+  const restColors = [...new Set(rest.map((w) => workMeta(w).color))];
   const totals = caseCountTotals(works, settings);
   const checkins = useCheckIns(session?.studentId);
   const today = toISODate(new Date());
@@ -613,22 +636,25 @@ export default function Home() {
         />
       )}
     </>}>
-      <header className="s-header">
+      <header className="s-header homehead">
         <div className="s-header--row">
         <div style={{ flex: 1, minWidth: 0 }}>
-          {/* หัวเรื่องของหน้าแรก = คำทักทาย + ชื่อต้น ตัวใหญ่บรรทัดเดียว · ต้องเป็น h1 หนึ่งตัวต่อหน้า (WCAG 1.3.1)
-              ชื่อจริงเต็มยาวจนขึ้นสองบรรทัด — ชื่อเต็มยังอยู่ครบทุกที่ฝั่งอาจารย์และหน้าอื่น */}
-          <h1 className="homehello">
-            {greeting()}, {firstNameOnly(personName(student, 'นักศึกษา'))}
-          </h1>
-          {student?.group && <div className="homehello__group">{groupShort(student.group)}</div>}
+          {/* หัวเรื่องของหน้าแรก = ชื่อต้นตัวใหญ่ (ไม่มีคำทักทาย) · ต้องเป็น h1 หนึ่งตัวต่อหน้า (WCAG 1.3.1)
+              ชื่อยาวเกินจอ → ตัวเล็กลงหนึ่งขั้น แล้วตัดด้วย … · ชื่อเต็มยังอยู่ครบทุกที่ฝั่งอาจารย์และหน้าอื่น */}
+          <h1 className="homename" data-long={homeName.length > 11}>{homeName}</h1>
+          <div className="homeid">
+            {student?.code && <span>{student.code}</span>}
+            {student?.code && student?.group && <i aria-hidden />}
+            {student?.group && <span>{groupShort(student.group)}</span>}
+          </div>
         </div>
-        <Link to="/app/search" className="iconbtn iconbtn--plain" aria-label={t('ค้นหา')}>
-          <MagnifyingGlass size={18} />
-        </Link>
-        <Link to="/app/sync" className="iconbtn" aria-label={t('แจ้งเตือน')}>
-          <Bell size={18} weight="fill" />
-        </Link>
+        {/* ทางลัดในแคปซูลเดียว: ค้นหา · เพิ่มชิ้นงาน · คลังรูปงาน · แจ้งเตือน (เดิมเป็นแถววงกลม 4 วงใต้เช็คอิน) */}
+        <nav className="homecap" aria-label={t('ทางลัด')}>
+          <Link to="/app/search" aria-label={t('ค้นหา')}><MagnifyingGlass size={19} /></Link>
+          <Link to="/app/new" className="homecap__plus" aria-label={t('เพิ่มชิ้นงาน')}><Plus size={19} weight="bold" /></Link>
+          <Link to="/app/photos" aria-label={t('คลังรูปงาน')}><Camera size={19} /></Link>
+          <Link to="/app/sync" aria-label={t('แจ้งเตือน')}><Bell size={19} /></Link>
+        </nav>
         </div>
       </header>
       <div className="homecheckwrap">
@@ -683,35 +709,37 @@ export default function Home() {
       <div className="homecol">
       <SyncBanner />
 
-      {/* ทางลัด 4 วง — แบบประเมินตนเองโผล่เฉพาะช่วงที่ภาคเปิด (เหมือนแถวในกล่อง "ของฉัน") */}
-      <nav className={`homeqa${intro ? ' homeqa--intro' : ''}`} aria-label={t('ทางลัด')}>
-        <Link to="/app/new" className="homeqa__item">
-          <span className="homeqa__ic"><Plus size={24} /></span>{t('เพิ่มชิ้นงาน')}
-        </Link>
-        <Link to="/app/photos" className="homeqa__item">
-          <span className="homeqa__ic"><Camera size={24} /></span>{t('คลังรูปงาน')}
-        </Link>
-        <Link to="/app/portfolio" className="homeqa__item">
-          <span className="homeqa__ic"><BookOpen size={24} /></span>{t('สมุดของฉัน')}
-        </Link>
-        {(saOpen || saDone) && (
-          <Link to="/app/self-assessment" className="homeqa__item">
-            <span className="homeqa__ic">
-              <PencilSimple size={24} />
-              {saNew && <span className="homeqa__new" aria-label={t('ใหม่')} />}
-            </span>
-            {t('ประเมินตนเอง')}
-          </Link>
-        )}
-      </nav>
-
       {panelCases.length > 0 && (
         <CasePanel
           cases={panelCases} index={slide} onIndex={setSlideAt}
           pending={pending} settings={settings} onPass={(id) => openSheet(id)} intro={intro}
+          onOpen={(id) => openCaseFromCard(id, () => navigate(`/app/work/${id}`))}
           onWip={wipOn && checkedInToday ? (id) => openSheet(id, 'wip') : undefined} wipBy={wipBy}
         />
       )}
+
+      {/* แถวสรุปใต้การ์ด: งานที่ทำอยู่ · เกณฑ์สะสม · สมุด · ประเมินตนเอง (แทนหัวข้อ "สะสมมาแล้ว" + วงทางลัดเดิม) */}
+      <div className="homestat">
+        <button onClick={() => navigate('/app/patients')}>
+          <b>{active.length}</b><small>{t('งานที่ทำอยู่')}</small>
+        </button>
+        <button onClick={() => navigate('/app/criteria')}>
+          <b style={totals.allComplete ? { color: 'var(--success)' } : undefined}>{totals.done}/{totals.required}</b>
+          <small>{t('เกณฑ์สะสม 2 ปี')}</small>
+        </button>
+        <Link to="/app/portfolio" className="homestat__ic">
+          <BookOpen size={21} />{t('สมุด')}
+        </Link>
+        {(saOpen || saDone) && (
+          <Link to="/app/self-assessment" className="homestat__ic">
+            <span className="homestat__icbox">
+              <PencilSimple size={21} />
+              {saNew && <span className="homeqa__new" aria-label={t('ใหม่')} />}
+            </span>
+            {t('ประเมิน')}
+          </Link>
+        )}
+      </div>
 
       {/* อาจารย์ขอให้แก้คาบ — การ์ดเตือนครั้งละใบ (คาบเก่าสุดก่อน) · มีใบนี้แล้วการ์ดถามรอคนไข้รอไว้ก่อน */}
       {returnAsk ? (
@@ -744,18 +772,16 @@ export default function Home() {
         </section>
       )}
 
-      {/* เคสอื่นจัดกลุ่มตามแถวเกณฑ์ — ชื่อชนิดงานจริงบนทุกแถว หัวกลุ่มบอกว่าแถวนั้นจบไปกี่ชิ้นแล้ว
-          (เดิมมีแค่จุดสี ต้องจำเองว่าสีไหนคืออะไร และ CD กับ Complicated APD สีเดียวกัน) */}
+      {/* งานอื่นนอกจากสองใบบนการ์ด — พับไว้เป็นแถวเดียว แตะกาง · จัดกลุ่มตามแถวเกณฑ์ หัวกลุ่มบอกว่าจบไปกี่ชิ้นแล้ว
+          (ไม่มีงานอื่น = ไม่มีแถวนี้ เพราะทุกเคสอยู่บนการ์ดแล้ว) */}
       {rest.length > 0 && (
-        <div className="homelabel actlabel">
-          <span>{t('งานที่กำลังทำ')}</span>
-          <span>{t('{n} ชิ้น', { n: active.length })}</span>
-        </div>
-      )}
-      {/* ของใต้หัวข้อเดียวกันอยู่บนแผ่นเดียว คั่นด้วยเส้น — เดิมเป็นการ์ดลอยทีละใบ ผู้ใช้ว่าบับเบิลเยอะจนดูเป็น AI */}
-      {rest.length > 0 && (
-      <div className="homegroup">
-      {groupByReqRow(rest, totals.rows).map((g) => (
+      <section className="homegroup homefold" data-open={restOpen}>
+      <button className="homefold__hd" onClick={() => setRestOpen(!restOpen)} aria-expanded={restOpen}>
+        <span className="homefold__title">{t('งานอื่นอีก {n} ชิ้น', { n: rest.length })}</span>
+        <span className="homefold__dots" aria-hidden>{restColors.map((c) => <i key={c} style={{ background: c }} />)}</span>
+        <span className="homefold__cv" aria-hidden><CaretDown size={15} weight="bold" /></span>
+      </button>
+      {restOpen && groupByReqRow(rest, totals.rows).map((g) => (
         <Fragment key={g.row?.group ?? 'other'}>
           <div className="actgroup">
             <span className="dot" style={{ background: g.row?.color ?? 'var(--text-faint)' }} />
@@ -794,26 +820,12 @@ export default function Home() {
           })}
         </Fragment>
       ))}
-      </div>
+      </section>
       )}
       </div>
 
       <div className="homecol">
-      <div className="homelabel">{t('สะสมมาแล้ว')}</div>
       <div className="homegroup">
-      <div className="homestats" style={{ display: 'flex', gap: 11 }}>
-        <button className="card" style={statBox} onClick={() => navigate('/app/patients')}>
-          <span style={statNum}>{active.length}</span>
-          <span style={statLabel}>{t('ชิ้นงานที่กำลังทำ')}</span>
-        </button>
-        <button className="card" style={statBox} onClick={() => navigate('/app/criteria')}>
-          <span style={{ ...statNum, color: totals.allComplete ? 'var(--success)' : 'var(--panel)' }}>
-            {totals.done}/{totals.required}
-          </span>
-          <span style={statLabel}>{t('เกณฑ์สะสม 2 ปี')}</span>
-        </button>
-      </div>
-
       {/* แถบกำลังใจแบบสะสม — streak รายสัปดาห์ไม่เข้ากับตารางคลินิก (บางสัปดาห์ไม่มีคาบ)
           เลยนับแบบสะสมอย่างเดียว มีแต่เพิ่ม ไม่มีรีเซ็ต ไม่มีคำว่า "ขาด" */}
       <div className="card growcard">
@@ -899,9 +911,3 @@ export default function Home() {
     </Shell>
   );
 }
-
-const statBox: React.CSSProperties = {
-  flex: 1, padding: '13px 14px', display: 'grid', gap: 3, textAlign: 'left',
-};
-const statNum: React.CSSProperties = { font: '700 22px var(--font-head)', color: 'var(--panel)' };
-const statLabel: React.CSSProperties = { font: '400 11px var(--font-body)', color: 'var(--text-muted)' };
